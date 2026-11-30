@@ -1132,6 +1132,9 @@ nav.fl-lg :is(a,button).lnk{color:var(--muted);font:inherit;text-decoration:none
 .sx-svc .cr-rz{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--bad-tx);margin-top:4px}
 .sx-svc.rz{box-shadow:0 0 0 1px var(--bad-bd)}
 .sx-svc.rz.on{box-shadow:0 0 0 2px var(--primary)}
+.sx-svc.off{background:var(--hover);box-shadow:none;border:1px dashed var(--line);cursor:not-allowed}.sx-svc.off:hover{box-shadow:none}
+.sx-svc.off .n,.sx-svc.off .p,.sx-svc.off .d,.sx-svc.off .p s{color:var(--faint)}.sx-svc.off .rdo{opacity:.5}
+.cr-l .cr-off{align-items:flex-start;margin:0 0 14px}.cr-l .cr-off svg{flex:none;margin-top:2px}
 @media (max-width:700px){.cr-rec{flex-wrap:wrap}.cr-rec .btn{width:100%;justify-content:center}}
 /* courier split dialog and pickup list */
 .mf .sp{flex:1}
@@ -5057,7 +5060,10 @@ function cusInit0(){const day=864e5,at=d=>new Date(NOW.getTime()-d*day-((d*37)%1
   /* one checkout shopper with no shipping address yet: Ship to this customer uses their last checkout address */
   {const n=CUS.filter(r=>r.ck.length&&r.addrs.length===1&&!r.flag)[1];if(n)n.addrs=[]}
   [['Lina Marlina','lead_form',['Instagram']],['Hendra Wijaya','qr',[]],['Tika Anggraini','manual',['Wholesale']]].forEach(([n,s,t],k)=>CUS.push({id:'ctc_'+(1100+k),name:n,other:[],phones:[phone()],emails:k===1?[]:[n.toLowerCase().replace(' ','.')+'@gmail.com'],city:pick(CITY),life:'lead',src:s,tags:t,notes:'',flag:null,act:[],addrs:[],created:at(3+k*4)}));
-  [['Bayu Prakoso',2],['Citra Kirana',5]].forEach(([n,d],k)=>{const c={name:n,phone:phone()},a=mkAddr(c,20+k,'Home',true);CUS.push({id:'ctc_'+(1200+k),name:n,other:[],phones:[c.phone],emails:[],city:a.city,life:'recipient',src:'shipment',tags:k?['Gift']:[],notes:k?'Gift recipient for Maya Sari.':'',flag:k===0?{level:'High',reason:'Past failed delivery: address not found'}:null,act:[{type:'shipment',obj:`FLK26${50+k}118`,amount:null,channel:'shipping',status:k?'Delivered':'Out for delivery',at:at(d)}],addrs:[a],created:at(d)})})}
+  [['Bayu Prakoso',2],['Citra Kirana',5]].forEach(([n,d],k)=>{const c={name:n,phone:phone()},a=mkAddr(c,20+k,'Home',true);CUS.push({id:'ctc_'+(1200+k),name:n,other:[],phones:[c.phone],emails:[],city:a.city,life:'recipient',src:'shipment',tags:k?['Gift']:[],notes:k?'Gift recipient for Maya Sari.':'',flag:k===0?{level:'High',reason:'Past failed delivery: address not found'}:null,act:[{type:'shipment',obj:`FLK26${50+k}118`,amount:null,channel:'shipping',status:k?'Delivered':'Out for delivery',at:at(d)}],addrs:[a],created:at(d)})});
+  /* test customer for the red-zone case: one COD parcel to Pandang, Makassar, where SiCepat, SPX, AnterAja and Lion Parcel can't take COD */
+  CUS.push({id:'ctc_1250',name:'Gibran',other:[],phones:['+62 812-7788-1209'],emails:[],city:'Kota Makassar',life:'recipient',src:'shipment',tags:[],notes:'',flag:null,act:[],
+    addrs:[{label:'Home',def:true,name:'Gibran',phone:'+62 812-7788-1209',street:'Jl. Pandang Raya No. 8',det:'',kel:'Pandang',kec:'Panakkukang',city:'Kota Makassar',prov:'Sulawesi Selatan',zip:'90231'}],ck:[],created:at(1)})}
 const cuStats=c=>{const pay=c.act.filter(a=>a.amount!=null),paid=pay.filter(a=>a.amount>0),tot=pay.reduce((s,a)=>s+a.amount,0),buy=c.act.filter(a=>a.type==='order'||a.type==='in_store_payment');
   return{orders:buy.length,total:tot,avg:buy.length?Math.round(tot/buy.length):0,first:buy.length?buy[buy.length-1].at:null,last:buy.length?buy[0].at:null,del:c.act.filter(a=>a.type==='shipment'&&a.status==='Delivered').length,ret:c.act.filter(a=>a.type==='return'||a.status==='Returned').length,chs:[...new Set(c.act.map(a=>a.channel))]}};
 const cuRows=()=>{const q=CUSV.q.toLowerCase().trim(),qd=q.replace(/\D/g,'');return CUS.filter(c=>CUSV.tab==='all'||c.life===CUSV.tab).filter(c=>!q||[c.name,...c.other,...c.emails,c.city].join(' ').toLowerCase().includes(q)||(qd.length>=3&&c.phones.some(p=>p.replace(/\D/g,'').includes(qd))))
@@ -5602,13 +5608,22 @@ function drawSx(){
       :X.how==='bulk'?bulkHtml():X.ships.map(shipCard).join('')+`<div class="sx-row"><button class="btn btn-o" data-addship>${ic('plus',15,2)}Add shipment</button><button class="btn btn-o" data-reset style="color:var(--muted)">Reset</button></div>`}</section>`}
   else if(st===1){
     const ur=unresolved().length,sp=Object.keys(X.alt).length,N=X.ships.length,fmt=x=>x.toLocaleString('id-ID'),pct=x=>x.toLocaleString('id-ID',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
-    const ST=svcStats(),grp=X.cgrp||'reg',rec=recSvc(ST,grp);
+    const ST=svcStats(),one=N===1&&!(X.held||[]).length;
+    /* one parcel (single shipment, or a bulk upload with one row): a service with it in its red zone can't take it, so it is switched off,
+       moved to the bottom and never preselected (Raam, 30 Nov 2026) */
+    const off=i=>one&&ST[i].red>0;if(X.svc!=null&&off(X.svc)){X.svc=null;X.alt={};X.halt={}}
+    if(one&&!X.cgrp&&recSvc(ST,'reg')==null){const g=['exp','cargo'].find(g=>recSvc(ST,g)!=null);if(g)X.cgrp=g}
+    const grp=X.cgrp||'reg',rec=recSvc(ST,grp);
     const recBox=rec!=null?`<div class="cr-rec"><span class="cr-rec-ic">${ic('bolt',18)}</span><div><b>Recommended: ${svName(rec)}</b><span>${pct(ST[rec].rate)} delivered in your shoppers' areas, with none of your parcels in its red zone. ${rp(svcPrice(SERVICES[rec]))} for ${fmt(N)} ${N===1?'shipment':'shipments'}.</span></div>${X.svc===rec?`<span class="cr-rec-on">${ic('check',15,2.4)}Selected</span>`:`<button class="btn btn-p" data-svc="${rec}">Use ${COURIERS.find(c=>c.k===SERVICES[rec][0]).n}</button>`}</div>`:'';
-    const cheap=Math.min(...SERVICES.map((v,i)=>i).filter(i=>SERVICES[i][2]===grp&&svcOn(SERVICES[i][0],SERVICES[i][1])).map(i=>SERVICES[i][4]));
+    const cheap=Math.min(...SERVICES.map((v,i)=>i).filter(i=>SERVICES[i][2]===grp&&svcOn(SERVICES[i][0],SERVICES[i][1])&&!off(i)).map(i=>SERVICES[i][4]));
     const rows=COURIERS.map(c=>[c,SERVICES.map((v,i)=>[v,i]).filter(([v])=>v[0]===c.k&&v[2]===grp&&svcOn(v[0],v[1]))]).filter(r=>r[1].length).sort((a,b)=>Math.max(...b[1].map(x=>ST[x[1]].rate))-Math.max(...a[1].map(x=>ST[x[1]].rate)));
-    main=`<div class="sx-main cr-head"><h2>Choose a courier</h2><p class="sx-lead">Prices cover all ${fmt(N)} ${N===1?'shipment':'shipments'}. Delivery rates come from FLIK shipments to the same kecamatan in the last 90 days.</p></div>
+    const allOff=r=>r[1].every(([v,i])=>off(i));rows.sort((a,b)=>allOff(a)-allOff(b));
+    const offR=rows.filter(allOff),offC=offR.map(r=>r[0].n),s0=X.ships[0],cod0=one&&offR.every(r=>r[1].every(([v,i])=>whyBlocked(i,s0)==='cod'));
+    const offNote=offC.length?`<div class="sx-note cr-off">${ic('warn',16)}<span><b>${offC.length===rows.length?`No ${grp==='reg'?'regular':grp==='exp'?'express':'cargo'} courier can take this parcel.`:`${offC.join(', ').replace(/, ([^,]*)$/,' and $1')} can't take this parcel.`}</b> ${s0.addr.kec||kecOf(s0)} is in ${offC.length===1?'its':'their'} red zone${cod0?' for COD':''}${offC.length===rows.length?'. Try another tab.':', so they\'re at the bottom.'}</span></div>`:'';
+    main=`<div class="sx-main cr-head"><h2>Choose a courier</h2><p class="sx-lead">Prices cover ${N===1?'this shipment':`all ${fmt(N)} shipments`}. Delivery rates come from FLIK shipments to the same kecamatan in the last 90 days.</p></div>
     <div class="sx-main cr-tabrow"><div class="seg cr-tabs" role="tablist" aria-label="Service type">${[['reg','Regular'],['exp','Express'],['cargo','Cargo']].map(g=>`<button role="tab" aria-selected="${grp===g[0]}" class="${grp===g[0]?'on':''}" data-cgrp="${g[0]}">${g[1]}</button>`).join('')}</div></div>
-    <div class="sx-main cr-l"><div class="cr-list">${rows.map(([c,list])=>`<div class="sx-cr"><div class="nm">${cLogo(c.k)}${c.n}</div><div class="sx-svcs">${list.map(([v,i])=>{const p=svcPrice(v),l=svcList(v),t=ST[i],tag=i===rec?'<span class="sx-tag">Recommended</span>':v[4]===cheap?'<span class="sx-tag ch">Cheapest</span>':'';
+    <div class="sx-main cr-l">${offNote}<div class="cr-list">${rows.map(([c,list])=>`<div class="sx-cr"><div class="nm">${cLogo(c.k)}${c.n}</div><div class="sx-svcs">${list.map(([v,i])=>{const p=svcPrice(v),l=svcList(v),t=ST[i],no=off(i),tag=no?'':i===rec?'<span class="sx-tag">Recommended</span>':v[4]===cheap?'<span class="sx-tag ch">Cheapest</span>':'';
+      if(no)return`<button class="sx-svc off" disabled aria-disabled="true"><span class="n">${v[1]}<span class="rdo"></span></span><span class="d">${v[3]}</span><span class="p num">${rp(p)}${l?`<s>${rp(l)}</s>`:''}</span><span class="cr-rz">${ic('warn',13)}${whyBlocked(i,s0)==='cod'?'Red zone for COD':'Doesn\'t deliver here'}</span></button>`;
       return`<button class="sx-svc${X.svc===i?' on':''}${t.red?' rz':''}" data-svc="${i}">${tag}<span class="n">${v[1]}<span class="rdo${X.svc===i?' on':''}"></span></span><span class="d">${v[3]}</span><span class="p num">${rp(p)}${l?`<s>${rp(l)}</s>`:''}</span><span class="cr-bar" aria-hidden="true"><i style="width:${t.rate}%"></i></span><span class="cr-rate">${pct(t.rate)} delivered</span>${t.red?`<span class="cr-rz">${ic('warn',13)}${fmt(t.red)} ${t.red===1?'parcel':'parcels'} in red zone</span>`:''}</button>`}).join('')}</div></div>`).join('')||`<p class="bk-mp" style="padding:16px 0">No ${grp==='exp'?'express':'cargo'} services are available for this batch.</p>`}</div></div>`;side=crSide(ST,rec)}
   else if(st===2){const G=groups(),n=X.ships.length;
     const nb=new Set(G.map(g=>g.v)).size,nW=new Set(G.map(g=>g.w.n)).size,K=nBatches();
@@ -5685,7 +5700,7 @@ sxBody.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)ret
   else if(d.brm!=null){const i=+d.brm,nm=X.bulk[i].name;X.bulk.splice(i,1);X.bulk.forEach((x,k)=>x.i=k);toast(`Row ${i+1} (${nm}) removed`)}
   else if(d.pkg!=null){X.pkOpen=X.pkOpen||{};X.pkOpen[d.pkg]=!X.pkOpen[d.pkg]}
   else if(d.cgrp){X.cgrp=d.cgrp}
-  else if(d.svc!=null){X.svc=+d.svc;X.cgrp=SERVICES[+d.svc][2];X.alt={};X.halt={};autoAlt()}
+  else if(d.svc!=null){if(t.disabled)return;X.svc=+d.svc;X.cgrp=SERVICES[+d.svc][2];X.alt={};X.halt={};autoAlt()}
   else if(d.altrm!=null){const nm=altRemove(d.altrm);drawSx();toast(`${nm}'s order removed`);return}
   else if('altrmall' in d){const B=blockedList();B.map(b=>b[1]).sort((a,b)=>(b[0]==='h')-(a[0]==='h')||+String(b).replace('h','')-+String(a).replace('h','')).forEach(altRemove);drawSx();toast(`${B.length.toLocaleString('id-ID')} ${B.length===1?'order':'orders'} removed`);return}
   else if('split' in d){splitModal();return}
