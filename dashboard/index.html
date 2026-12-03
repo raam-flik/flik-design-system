@@ -674,6 +674,11 @@ nav.fl-lg :is(a,button).lnk{color:var(--muted);font:inherit;text-decoration:none
 @media (max-width:640px){.sx-sk .sx-skr{grid-template-columns:1fr}}
 .sx-in{max-width:1120px;margin:0 auto;padding:36px 32px 120px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:48px;align-items:start}
 .sx-in.solo{grid-template-columns:minmax(0,1fr);max-width:820px}
+/* Details → Courier: checking each order with every courier; the page says how far it got, not to reload, and shares a tip */
+.sx-ld{max-width:520px;margin:40px auto 0;display:grid;gap:12px;justify-items:start}.sx-ld h2{margin:0}.sx-ld .sx-lead{margin:0}
+.sxl-spn{display:block;width:32px;height:32px;border-radius:50%;border:3px solid var(--line-2);border-top-color:var(--primary);animation:spn .7s linear infinite;margin-bottom:8px}
+.sx-ld .cr-bar{width:100%;margin:0 0 8px}.sx-ld .cr-bar i{transition:width .1s linear}.sx-ld>.sx-note{width:100%;box-sizing:border-box;margin:0}
+.sxl-tip{width:100%;box-sizing:border-box;margin-top:4px}.sxl-tip p{margin:6px 0 0;color:var(--text);font-size:14px;line-height:1.5}
 .sx-main>section{margin-bottom:36px}
 .sx-main h2{font-size:22px;font-weight:600;color:var(--ink);letter-spacing:-.3px;margin-bottom:6px}
 .sx-h{font-size:16px;font-weight:600;color:var(--ink);margin-bottom:12px;display:flex;align-items:center;gap:8px}
@@ -1447,6 +1452,8 @@ nav.fl-lg :is(a,button).lnk{color:var(--muted);font:inherit;text-decoration:none
 .ie-mail-kv dd{color:var(--ink);text-align:right}
 .ie-mail-memo{margin-top:14px;font-size:13px;color:var(--text);text-align:left}
 .ie-mail-b .f{margin-top:18px;font-size:11.5px;color:var(--faint);line-height:1.5}
+.pk-mail{margin-top:12px}.pk-mail .pp-wm{height:22px;width:auto;color:var(--ink)}.pk-mail .ie-mail-btn{gap:6px}.pk-mail .ie-mail-kv dd{overflow-wrap:anywhere}
+#drawer .pk-n{margin:14px 0 0;align-items:flex-start}#drawer .pk-n>svg{flex:none;margin-top:2px}#drawer .pk-n .lnk{align-self:center;flex:none;margin-left:auto}
 .ie-more{font-size:12px;color:var(--muted);align-self:center}
 .modal.wide{max-width:980px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}
 .ie-rv{display:grid;grid-template-columns:320px minmax(0,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:10px;flex:1;min-height:0}
@@ -3580,8 +3587,8 @@ function refundFlow(id){const p=PAY.find(x=>x.id===id);if(!p)return;
       ${plan.left?`<div class="sx-note">${ic('clock',16)}<span>${rp(plan.left)} waits for funds. It's taken from money coming in, ahead of financing repayment. If it's still short on ${d20} (working day 20), FLIK pays the shopper and the rest becomes a charge due.</span></div>`:''}</div>
       <div class="mf"><button class="btn btn-o" id="rf-back">Back</button><button class="btn btn-p" id="rf-next">Continue</button></div>`;
       document.getElementById('rf-back').onclick=()=>{R.step=0;draw()};document.getElementById('rf-next').onclick=()=>{R.step=2;draw()};return}
-    modal.innerHTML=head('Confirm with a code')+`<div class="mb"><p class="bk-mp">We sent a 6-digit code to your WhatsApp, +62 812-•••-7890. Refunds need a code, like withdrawals.</p>
-      <div class="fld"><label id="rf-codel">Code</label><div class="otp" role="group" aria-labelledby="rf-codel">${[0,1,2,3,4,5].map(i=>`<input class="num" inputmode="numeric" maxlength="1" ${i?'':'autocomplete="one-time-code"'} aria-label="Digit ${i+1}" data-otp="${i}" value="${R.code[i]||''}">`).join('')}</div><p class="hint">Any 6 digits work in this prototype. <button class="lnk" data-toast="New code sent to your WhatsApp">Send a new code</button></p></div></div>
+    modal.innerHTML=head('Confirm with a code')+`<div class="mb"><p class="bk-mp">We sent a 6-digit code to ${OTP_TO().l}, ${OTP_TO().to}. Refunds need a code, like withdrawals.</p>
+      <div class="fld"><label id="rf-codel">Code</label><div class="otp" role="group" aria-labelledby="rf-codel">${[0,1,2,3,4,5].map(i=>`<input class="num" inputmode="numeric" maxlength="1" ${i?'':'autocomplete="one-time-code"'} aria-label="Digit ${i+1}" data-otp="${i}" value="${R.code[i]||''}">`).join('')}</div><p class="hint">Any 6 digits work in this prototype. <button class="lnk" data-toast="New code sent to ${OTP_TO().l}">Send a new code</button></p></div></div>
       <div class="mf"><button class="btn btn-o" id="rf-back">Back</button><button class="btn btn-p" id="rf-go" disabled>Refund ${rp(R.amt)}</button></div>`;
     const go=document.getElementById('rf-go'),B=[...modal.querySelectorAll('[data-otp]')];
     const sync=()=>{R.code=B.map(b=>b.value).join('');go.disabled=R.code.length!==6};
@@ -5548,7 +5555,23 @@ function sxLoad(){drawSx();clearTimeout(sxLdT);const k=(w,h,d)=>`<span class="sk
     <div class="sx-card sx-skg">${k('30%',14,.2)}<div class="sx-skr">${fld(.24)}${fld(.24)}</div>${fld(.28)}<div class="sx-skr">${fld(.32)}${fld(.32)}</div>${fld(.36)}</div></div></div>`;
   sxFoot.hidden=false;sxFoot.innerHTML=`<span class="sp"></span><button class="btn btn-p" disabled>Continue</button>`;
   sxLdT=setTimeout(()=>{if(!sx.hidden)drawSx()},800)}
-function closeShip(){clearTimeout(sxLdT);sx.hidden=true;document.body.style.overflow=''}
+/* Details → Courier: checking every order with each courier takes a while for a big upload. The page shows how many orders it has checked, asks the merchant not to reload, and shares a tip about another part of the dashboard */
+let sxCrI=0,sxBusy=false;
+addEventListener('beforeunload',e=>{if(sxBusy){e.preventDefault();e.returnValue=''}});
+const SX_TIPS=['Shipping › Monitoring flags late and at-risk parcels, so you can act before your customer asks.','Get paid in any chat with a Payment Link. Your customer pays by QRIS, virtual account, e-wallet or card.','Cash Advance gives you funds based on your sales. You pay it back as you sell.','Customers keeps each buyer\'s addresses, so your next shipment fills itself in.','Remind a customer about an open invoice in one tap, by WhatsApp, with the same payment link.','Save your products once in Product Catalog. Their details and prices fill in on your next invoice.'];
+let sxTip=Math.floor(Math.random()*SX_TIPS.length);
+function sxCrLoad(go){const N=X.ships.length,f=x=>x.toLocaleString('id-ID'),dur=Math.min(8000,1400+N*70),t0=Date.now(),st=document.getElementById('sx-steps');
+  clearTimeout(sxLdT);clearInterval(sxCrI);sxBusy=true;drawSx();st.inert=true;
+  sxBody.innerHTML=`<div class="sx-in solo"><div class="sx-main sx-ld" aria-busy="true"><span class="sr-only" role="status">Finding couriers. Don't reload this page.</span><span class="sxl-spn" aria-hidden="true"></span>
+    <h2>Finding couriers for ${N===1?'your order':`your ${f(N)} orders`}</h2><p class="sx-lead" id="sxl-n">Checked 0 of ${f(N)} ${N===1?'order':'orders'}</p><span class="cr-bar" aria-hidden="true"><i id="sxl-b" style="width:0%"></i></span>
+    <div class="sx-note">${ic('warn',16)}<span>Don't reload or close this page, or you'll start again from step 1.</span></div>
+    <div class="sx-card sxl-tip"><span class="kpi-l">Did you know?</span><p id="sxl-t"></p></div></div></div>`;
+  sxFoot.hidden=false;sxFoot.innerHTML=`<span class="sp"></span><button class="btn btn-p" disabled>Continue</button>`;
+  const tick=()=>{const p=Math.min(1,(Date.now()-t0)/dur),a=document.getElementById('sxl-n'),b=document.getElementById('sxl-b');if(!a)return;a.textContent=`Checked ${f(Math.round(p*N))} of ${f(N)} ${N===1?'order':'orders'}`;b.style.width=(p*100).toFixed(1)+'%'},
+    tip=()=>{const t=document.getElementById('sxl-t');if(t)t.textContent=SX_TIPS[sxTip++%SX_TIPS.length]};
+  tip();tick();let k=0;sxCrI=setInterval(()=>{tick();if(++k%40===0)tip()},100);
+  sxLdT=setTimeout(()=>{clearInterval(sxCrI);sxBusy=false;st.inert=false;if(!sx.hidden)go()},dur)}
+function closeShip(){clearTimeout(sxLdT);clearInterval(sxCrI);sxBusy=false;document.getElementById('sx-steps').inert=false;sx.hidden=true;document.body.style.overflow=''}
 const inp=(i,k,lab,ph,o={})=>`<div class="sx-f"><label for="s${i}${k}">${lab}</label><div class="${o.pre?'pre':o.unit?'unit':''}">${o.pre?`<em>${o.pre}</em>`:''}<input id="s${i}${k}" data-si="${i}" data-k="${k}" value="${X.ships[i][k]}" placeholder="${ph}" ${o.num?'inputmode="numeric"':''}>${o.unit?`<em>${o.unit}</em>`:''}</div></div>`;
 function shipCard(s,i){const ok=shipOk(s),cod=isCod(s);
   return`<div class="sx-ship${s.open?' open':''}"><button class="sx-sh" data-tog="${i}"><b>Shipment ${i+1}</b>${ok?`<span class="ok">${ic('check',15,2.4)}</span>`:''}${s.addr&&s.phone.replace(/\D/g,'').length>=9&&health(s).band!=='ok'?`<span class="st ${health(s).band}" title="${health(s).why.join('. ')}">${HB[health(s).band]} number · ${health(s).sc}</span>`:''}<span class="sum">${!s.open?`${s.name?s.name+' · ':''}${whOf(s).n}${s.addr?` → ${s.addr.city.split(', ').slice(-2,-1)[0]||s.addr.city}`:''} · ${cod?'COD':'Non-COD'}`:''}</span><span class="chev">${ic('chev',16)}</span></button>
@@ -5655,7 +5678,7 @@ function doneHtml(){if(X.done.heldOnly){const h=X.done.held,f=x=>x.toLocaleStrin
   <div class="sx-ok"><i>${ic('chat',18,2.2)}</i><b>${f(h.n)} ${h.n===1?'order is':'orders are'} on hold<span>${h.nb===1?`Batch ${h.id}`:`${f(h.nb)} batches, one per order`} · ${[h.wa?`${h.wa} asked to confirm on WhatsApp`:'',h.later?`${h.later} for you to decide`:''].filter(Boolean).join(', ')} · no shipping paid yet</span></b></div>
   <section><div class="sx-h">What happens next</div><ol class="dn-steps">
     <li><span class="ic">${ic('chat',18)}</span><div><b>${h.wa?'The shopper answers on WhatsApp':'You decide in On hold'}</b><span>${h.wa?`YA ships the order, BATAL cancels it. ${rp(VIP_FEE)} per shopper we check. Follow each answer in Monitoring › On hold.`:'Confirm on WhatsApp, ship anyway or cancel, from Monitoring › On hold.'}</span></div></li>
-    <li><span class="ic">${ic('truck',18)}</span><div><b>We book the courier</b><span>Confirmed orders go with ${svcLabel(h.svc)}. Shipping is charged then, not now.</span></div></li>
+    <li><span class="ic">${ic('truck',18)}</span><div><b>We book the courier</b><span>Confirmed orders go with ${svcLabel(h.svc)}, and your team gets an email to pack them. Shipping is charged then, not now.</span></div></li>
     <li><span class="ic">${ic('clock',18)}</span><div><b>No answer in 24 hours</b><span>You choose: ship anyway or cancel. Nothing is cancelled for you.</span></div></li></ol></section></div>`}
   const d=X.done,fmt=x=>x.toLocaleString('id-ID'),one=d.n===1,many=d.rows.length>1;
   const kpi=(l,v)=>`<div class="dn-k"><span class="kpi-l">${l}</span><b class="num">${v}</b></div>`;
@@ -5717,7 +5740,9 @@ sxBody.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)ret
 sxFoot.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if('again' in t.dataset){X=blankX();drawSx();sxBody.scrollTop=0;return}if('viewShp' in t.dataset){toMon('list');return}if('topup' in t.dataset){shipTopup();return}
   if('back' in t.dataset){X.step--;drawSx();sxBody.scrollTop=0;return}
   if(t.id==='sx-next'&&!t.disabled){if(X.step<4){if(X.step===0&&X.how==='bulk')X.ships=X.bulk.map(bShip);
-    if(X.step===0&&!X.rkDone){const L=riskyList();if(L.length){riskyModal(L,()=>{X.step=1;X.bpg=0;drawSx();sxBody.scrollTop=0});return}}
+    const toCr=()=>sxCrLoad(()=>{X.step=1;X.bpg=0;drawSx();sxBody.scrollTop=0});
+    if(X.step===0&&!X.rkDone){const L=riskyList();if(L.length){riskyModal(L,toCr);return}}
+    if(X.step===0){toCr();return}
     X.step++;X.bpg=0;drawSx();sxBody.scrollTop=0;return}
     /* one batch per courier service, whatever the number of warehouses; each warehouse is a pickup inside the batch */
     const G=groups(),byV=new Map();G.forEach(g=>{if(!byV.has(g.v))byV.set(g.v,[]);byV.get(g.v).push(g)});const bOf=new Map(),ids=[];
@@ -7187,12 +7212,12 @@ function withdrawModal(){const v=bv();if(v.frozen){toast('Withdrawals are paused
     <dl class="sum-kv"><dt>Requested</dt><dd class="num">${rp(amt)}</dd><dt>Charges due settled first</dt><dd class="num">−${rp(settle)}</dd><dt>To your bank</dt><dd class="num"><b>${rp(bank)}</b></dd><dt>Payout fee</dt><dd class="num">Rp0 (incl. VAT)</dd><dt>Bank account</dt><dd>${acctL()} · ${ACCOUNTS[ACCT].name}</dd></dl></div>
     <div class="mf"><button class="btn btn-o" data-mclose>Cancel</button><button class="btn btn-p" id="wgo" ${ok?'':'disabled'}>Withdraw ${rp(bank)}</button></div>`;
     const i=document.getElementById('wamt');i.oninput=()=>{const p=i.selectionStart;amt=+i.value.replace(/\D/g,'')||0;draw();const n=document.getElementById('wamt');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
-    document.getElementById('wgo').onclick=()=>{const id='WD-2610-'+String(13+LEDGER.filter(l=>l.ref[1].startsWith('WD-')&&l.mine).length).padStart(4,'0'),now=LD(14,16,20+LEDGER.length%30);
+    document.getElementById('wgo').onclick=()=>{const doIt=()=>{const id='WD-2610-'+String(13+LEDGER.filter(l=>l.ref[1].startsWith('WD-')&&l.mine).length).padStart(4,'0'),now=LD(14,16,20+LEDGER.length%30);
       if(settle)LEDGER.push({t:now,b:'active',d:'Charges due settled before withdrawal '+id,ref:['Withdrawal ID',id],a:-settle,i:LEDGER.length,id:'LE-2610-'+(4100+LEDGER.length)});
       LEDGER.push({t:now,b:'active',d:'Withdrawal to '+acctL(),ref:['Withdrawal ID',id],a:-bank,st:['Being paid out','warn'],out:1,mine:1,note:`Requested ${rp(amt)}: ${rp(settle)} charges due settled first, ${rp(bank)} to your bank`,i:LEDGER.length,id:'LE-2610-'+(4100+LEDGER.length)});
       if(settle)LEDGER.push({t:now,b:'charges',d:'Collected before withdrawal '+id,ref:['Withdrawal ID',id],a:-settle,i:LEDGER.length,id:'LE-2610-'+(4100+LEDGER.length)});
       CLOSE.active=Math.round((CLOSE.active-amt)*100)/100;CLOSE.charges=Math.max(0,CLOSE.charges-settle);if(settle>=owed){CHARGES.settled=CHARGES.open.map(c=>[c[0],c[1],c[2],c[3],'Paid before withdrawal '+id]).concat(CHARGES.settled);CHARGES.open=[]}
-      closeModal();closeDetail();document.getElementById('balv').textContent=rp(CLOSE.active);toast(`${rp(bank)} on its way to ${acctL()}`);renderBal()}};
+      closeModal();closeDetail();document.getElementById('balv').textContent=rp(CLOSE.active);toast(`${rp(bank)} on its way to ${acctL()}`);renderBal()};ONB.sbx?doIt():stepUp(`withdraw ${rp(bank)} to ${acctL()}`,doIt,true)}};
   draw();mscrim.classList.add('open')}
 /* events */
 document.getElementById('bl-tiles').addEventListener('click',e=>{if(e.target.closest('[data-withdraw]')){e.stopPropagation();withdrawModal();return}if(e.target.closest('[data-buy]')){e.stopPropagation();topupModal('Buy credits');return}if(e.target.closest('[data-chacct]')){e.stopPropagation();acctModal();return}const t=e.target.closest('[data-panel]');if(t)balPanel(t.dataset.panel)});
@@ -7509,7 +7534,7 @@ function issueOf(s){const m=monOf(s);if(m==='safe'||m==='ontrack')return null;
   if(s.st==='returning')return{t:'Returning',act:'support',next:`Returning: ${WHY[s.why]||WHY.rejected}. Ask FLIK support and we'll follow up with the courier.`};
   const over=ageDays(s)-slaOf(s);
   if(s.st==='pickup')return{t:'Late pickup',act:'support',next:`Pickup late by ${ageTx(over)}. Ask FLIK support to reschedule the pickup.`};
-  return{t:'Past SLA',act:'support',next:`Past SLA by ${ageTx(over)}. Ask FLIK support to chase the courier.`}}
+  return{t:'Delayed',act:'support',next:`Delayed by ${ageTx(over)}. Ask FLIK support to chase the courier.`}}
 /* needs resolving: not Safe or On track, and no ticket yet. Taking an action creates a ticket and moves it to Tickets */
 const needsAct=s=>!!issueOf(s)&&!s.tk;
 const rstate=s=>{const m=monOf(s);if(needsAct(s))return'open';if(s.tk&&m!=='safe')return'ack';if((s.tk||s.had)&&m==='safe')return'resolved';return null};
@@ -7613,7 +7638,18 @@ function sendPend(p,at=NOW,anyway=false){const s=p.ship,svc=p.svc,k=SERVICES[svc
   const sh={id:'S'+(SH.length+1),batch:p.id,created:at,svc,k,wh:s.wh,area:q.area,street:s.addr.street,name:s.name,phone:normPhone(s.phone),items:s.items,qty:+s.qty,kg:q.kg,pay:s.pay,val:q.val,pub:r.pub,cost:r.net,codFee:s.pay==='cod'?Math.round(q.val*CODFEE):0,tries:0,st:'pickup',upd:at,awb:mkAwb(k),tk:null,had:null};
   SH.unshift(sh);p.st=anyway?'shipped':'booked';p.sid=sh.id;p.awb=sh.awb;p.log.unshift([(anyway?'You shipped it without waiting':'Booked automatically into the next pickup')+` · ${cName(k)} ${SERVICES[svc][1]} · ${sh.awb}`,at]);return sh}
 /* the customer confirmed (score goes up) or paid (the order becomes non-COD): FLIK books it straight away */
-function confirmPend(p,at=NOW){VERIFIED.add(normPhone(p.ship.phone));p.log.unshift(['Customer replied YA. Phone confirmed, score raised',at]);return sendPend(p,at)}
+function confirmPend(p,at=NOW){VERIFIED.add(normPhone(p.ship.phone));p.log.unshift(['Customer replied YA. Phone confirmed, score raised',at]);const sh=sendPend(p,at);p.mailAt=at;p.log.unshift(['Emailed your team to pack it before pickup',at]);return sh}
+/* the customer tapped YA: FLIK books the courier and emails the people who pack, so the parcel is ready for the next pickup. It goes to the warehouse's PIC and the confirmed Operations contacts (Settings › Business contacts); with neither, to the team inbox */
+const packTo=p=>{const w=whByCode(p.ship.wh),L=[w&&w.pic&&w.pic.email,...((typeof ctList==='function'&&ctList().ops)||[]).filter(c=>c.ok).map(c=>c.e)].filter(Boolean);return L.length?[...new Set(L)]:['team@arunastudio.co.id']};
+function packMail(p){const s=p.ship,w=whByCode(s.wh),k=SERVICES[p.svc][0],first=esc(s.name.split(' ')[0]),to=packTo(p);modal.classList.add('md');
+  modal.innerHTML=`<div class="mh"><h3>Email to pack the order</h3><button class="ib" data-mclose aria-label="Close">${ic('x',18)}</button></div>
+  <div class="mb"><p class="hint">Sent ${fdateY(p.mailAt||NOW)}, when ${first} confirmed on WhatsApp.</p>
+    <div class="ie-mail pk-mail"><dl class="ie-mail-h"><dt>From</dt><dd>FLIK &lt;shipping@flik.co.id&gt;</dd><dt>To</dt><dd>${to.join(', ')}</dd><dt>Subject</dt><dd>Ready to pack: ${esc(s.name)} confirmed order ${p.id}</dd></dl>
+    <div class="ie-mail-b">${FLIK_WM}<p class="t">${first} confirmed on WhatsApp. Pack it for the next pickup.</p><div class="a num">${rp(+s.val)}</div><p class="s">COD to collect</p><span class="btn btn-p ie-mail-btn" tabindex="-1">${ic('print',15)}Print label</span>
+      <dl class="ie-mail-kv"><dt>Order</dt><dd>${p.id}</dd><dt>AWB</dt><dd class="mono">${p.awb||'—'}</dd><dt>Courier</dt><dd>${cName(k)} ${SERVICES[p.svc][1]}</dd><dt>Pickup from</dt><dd>${esc(w?w.n:s.wh)}</dd><dt>Product</dt><dd>${esc(s.items)}${(+s.qty||1)>1?` ×${s.qty}`:''} · ${s.kg} kg</dd><dt>Deliver to</dt><dd>${esc(s.name)}<br>${esc(areaTx(s.addr.area))}</dd></dl>
+      <p class="ie-mail-memo">Pack the product, stick the label on the outside and keep the parcel where the courier collects it. The courier collects COD from ${first} on delivery.</p>
+      <p class="f">You get this email as the PIC for ${esc(w?w.n:s.wh)} or an Operations contact. Change who gets it in Settings › Business contacts.<br>Sent by FLIK for Aruna Studio</p></div></div></div>
+  <div class="mf"><span class="sp"></span><button class="btn btn-p" data-mclose>Done</button></div>`;mscrim.classList.add('open')}
 function riskyPhone(seed){for(let i=0;i<5000;i++){const ph='628'+(1+(seed+i)%8)+String(100000000+((seed*7919+i*104729)%899999999));const h=hsh(normPhone(ph));if(h%13!==0&&h%23===0&&h%5!==0)return ph}return'6281200000000'}
 function seedPend(R,pk){pendSeq=0;
   const mk=(i)=>{const p=pk(PRODUCTS),a=AREA[(i*5+3)%AREA.length];return{phone:riskyPhone(i*31+7),name:pk(FN)+' '+pk(LN),addr:{street:`${pk(STREETS)} No. ${1+Math.floor(R()*120)}`,area:a},wh:i%2?'BDG-01':'JKT-01',pay:'cod',items:p[0],qty:1,kg:String(Math.max(.1,p[2])),l:'',w:'',h:'',val:String(p[1])}};
@@ -7793,7 +7829,7 @@ function monRisky(){const F=MS.w,q=F.q.trim().toLowerCase(),A0=waOpen();
   return msBar('Customer, phone, city or batch',`<button class="btn btn-o" data-wset>WhatsApp settings</button>${dlBtn('m-wa')}`)+
   `<div class="tbl-wrap"><table data-dtt="mon-risky"><thead><tr>${dtHead('mon-risky')}<th></th></tr></thead><tbody>
   ${L.length?L.map(p=>`<tr data-wa="${p.id}">${dtCells('mon-risky',p)}<td class="r act">${drAct(p)}</td></tr>`).join(''):`<tr><td colspan="${dtN('mon-risky')+1}" style="height:auto;border:0;cursor:default">${msNone(A0.length,'No orders on hold','Risky COD orders wait here for your decision or for the customer\'s answer on WhatsApp.','orders')}</td></tr>`}</tbody></table></div>`+msFoot(A.length,pages,F.pg,'order')}
-function waAct(p,a){if(a==='ya'){const sh=confirmPend(p);track('shopper_confirmed',{});track('waiting_order_booked',{courier:sh.k});toast(`Confirmed. ${sh.awb} booked automatically`)}
+function waAct(p,a){if(a==='ya'){const sh=confirmPend(p);track('shopper_confirmed',{});track('waiting_order_booked',{courier:sh.k});toast(`Confirmed. ${sh.awb} booked, and your team got an email to pack it`);setTimeout(()=>waDrawer(p.id),250)}
   else if(a==='batal'){p.st='declined';p.log.unshift([`Customer replied BATAL. Order cancelled. The ${rp(VIP_FEE)} check fee stays`,NOW]);track('shopper_declined',{});toast('The customer said they didn\'t order. The order is cancelled')}
   else if(a==='ship'){const sh=sendPend(p,NOW,true);track('waiting_order_shipped_anyway',{from:p.kind});toast(`${sh.awb} booked`)}
   else if(a==='resend'){const fresh=p.st==='notsent';p.st='sent';p.sent=NOW;p.exp=new Date(NOW.getTime()+WA_HOURS*HOUR);p.log.unshift([fresh?`WhatsApp sent to ${p.ship.name.split(' ')[0]} from FLIK. ${rp(VIP_FEE)} check fee`:'Sent again on WhatsApp. No extra fee',NOW]);p.resent=(p.resent||0)+1;track('risky_resent',{});toast('Sent again on WhatsApp')}
@@ -7809,12 +7845,13 @@ function waDrawer(id){drawer.classList.remove('chat');const p=PEND.find(x=>x.id=
     ${p.st==='later'?`<div class="d-acts"><button class="btn btn-o" data-waa="sendwa">Confirm on WhatsApp</button><button class="btn btn-o" data-waa="ship">Ship anyway</button><button class="btn btn-o" data-waa="cancel">Cancel order</button></div>
     <div class="sx-note">${ic('clock',16)}<span>Nothing was sent to the customer yet. Choose how to handle this order.</span></div>`:''}
     ${p.st==='sent'?`<div class="d-acts"><button class="btn btn-o" data-waa="ship">${noAns(p)?'Ship anyway':'Ship without waiting'}</button>${p.resent?'':'<button class="btn btn-o" data-waa="resend">Send again</button>'}<button class="btn btn-o" data-waa="cancel">Cancel order</button></div>${noAns(p)?`<div class="sx-note">${ic('clock',16)}<span>No answer for ${WA_HOURS} hours. Ship it anyway or cancel. Nothing is cancelled for you.</span></div>`:''}`:''}
+    ${ok&&p.mailAt?`<div class="sx-note ok pk-n">${ic('pkg',16)}<span><b>Your team got an email to pack it</b><br>Sent to ${packTo(p).join(', ')}</span><button class="lnk" data-packmail>View email</button></div>`:''}
     ${p.st==='later'?'':`<div class="dsec"><h5>WhatsApp</h5><div class="wa-chat"><div class="wa-m out"><span>${esc(waText(p))}</span><em>${fdateY(p.sent)} · from FLIK${p.st==='notsent'?' · not delivered':''}</em></div>
       ${ok?`<div class="wa-m in"><span>YA</span><em>Customer</em></div>`:p.st==='declined'?`<div class="wa-m in"><span>BATAL</span><em>Customer</em></div>`:''}</div></div>`}
     <div class="dsec"><h5>Order details</h5><dl class="kv"><dt>Customer score</dt><dd><span class="st ${sc.cls}">${sc.score} · ${sc.band}</span><span class="src">${esc(sc.why)}</span></dd><dt>WhatsApp</dt><dd>${fphone(s.phone)}</dd><dt>Ships from</dt><dd>${esc(whByCode(s.wh).n)} · ${s.wh}</dd><dt>Courier</dt><dd><div class="pm">${cLogo(SERVICES[p.svc][0])}<span>${cName(SERVICES[p.svc][0])} ${SERVICES[p.svc][1]}</span></div></dd><dt>Address</dt><dd>${esc(s.addr.street)}, ${esc(areaTx(s.addr.area))}</dd>${p.sid?`<dt>Shipment</dt><dd><button class="lnk mono" data-sid2="${p.sid}">${p.awb}</button></dd>`:''}</dl></div>
     <div class="dsec"><h5>Activity</h5><div class="tl">${p.log.map((l,i)=>`<div class="tli ${i===0&&(p.st==='booked'||p.st==='shipped')?'ok':''}"><i>${i===0&&(p.st==='booked'||p.st==='shipped')?ic('check',11,3):''}</i><div><b>${esc(l[0])}</b><span>${fdateY(l[1])}</span></div></div>`).join('')}</div></div>
     ${p.st==='sent'?`<div class="dsec proto"><h5>Prototype</h5><p class="d-sub">Simulate the customer's answer.</p><div class="d-acts"><button class="btn btn-o" data-waa="ya">Customer replies YA</button><button class="btn btn-o" data-waa="batal">Customer replies BATAL</button></div></div>`:''}</div>`;
-  openDrawer();drawer.onclick=e=>{const b=e.target.closest('[data-waa]');if(b)waAct(p,b.dataset.waa)};track('draft_opened',{status:p.st,kind:p.kind})}
+  openDrawer();drawer.onclick=e=>{if(e.target.closest('[data-packmail]')){packMail(p);return}const b=e.target.closest('[data-waa]');if(b)waAct(p,b.dataset.waa)};track('draft_opened',{status:p.st,kind:p.kind})}
 function batchList(x){const id='m-b-'+x.b.id;DL[id]=()=>['flik-'+x.b.id,SHIP_HEAD,x.s.map(shipRow)];
   return`<div class="bt-l"><div class="sec-h"><b>${plural(x.n,'shipment')} in ${x.b.id}</b><div class="sec-a"><button class="btn btn-o" data-prbt="${x.b.id}">${ic('print',15)}Print ${plural(x.s.filter(s=>s.awb).length,'label')}</button>${dlBtn(id)}</div></div><div class="tbl-wrap"><table class="mt"><thead><tr><th>AWB</th><th>Created</th><th>Shipment status</th><th>Monitoring</th><th>Courier</th><th>Updated</th><th>Customer</th><th>Phone</th></tr></thead><tbody>
   ${x.s.map(s=>`<tr data-sid="${s.id}">${awbTd(s)}<td class="date">${fdate(s.created)}</td><td>${stPill3(s.st)}</td><td>${monPill(monOf(s))}</td>${cTd(s)}<td class="upd">${ago(s.upd)}</td><td>${esc(s.name)}</td><td class="mono">${fphone(s.phone)}</td></tr>`).join('')}</tbody></table></div></div>`}
@@ -7866,7 +7903,7 @@ function monHealth(){const t0=dayStart(),act=SH.filter(s=>HL_ACTIVE.includes(s.s
   const on=tot.n?pct(tot.c.ontrack,tot.n):100,LEG=['ontrack','delayed','risk','problem'];
   return`<div class="hl-live" role="status"><span class="hl-dot" aria-hidden="true"></span><b>Live</b><span>Today, ${fday(NOW)} · updated ${at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span><button class="ib" data-hrefresh aria-label="Refresh" data-tip="Refresh">${ic('refresh',16)}</button></div>`+
   monCard(`<div class="mon-h">${secT('Shipping condition','Shipments on the move right now: waiting for pickup, on the way, failed attempts and returns. On track means within the courier\'s SLA.')}</div>${hView(tot,on,LEG)}`)+
-  secT('On the move now')+`<div class="bl-tiles mon-tiles hl-tiles">${stages.map(([k,l,n,late])=>`<div class="bl-tile" role="button" tabindex="0" data-mgo="${k}"><span class="kpi-l">${l}</span><div class="kpi-v"><b class="num">${n.toLocaleString('id-ID')}</b></div><span class="ex">${late?`<span class="mon-over">${late} past SLA</span>`:'All within SLA'}</span></div>`).join('')}</div>`+
+  secT('On the move now')+`<div class="bl-tiles mon-tiles hl-tiles">${stages.map(([k,l,n,late])=>`<div class="bl-tile" role="button" tabindex="0" data-mgo="${k}"><span class="kpi-l">${l}</span><div class="kpi-v"><b class="num">${n.toLocaleString('id-ID')}</b></div><span class="ex">${late?`<span class="mon-over">${late} delayed</span>`:'All on track'}</span></div>`).join('')}</div>`+
   monCard(`<div class="mon-h">${secT('By courier now','Shipments on the move per courier, least on track first.')}</div>`+hTable(byC.map(([c,r])=>[`<div class="sx-cl">${cLogo(c.k)}<span>${c.n}</span></div>`,r]),'Courier'))}
 
 /* ---- Courier performance: by city and by service ---- */
@@ -8117,7 +8154,7 @@ function ndrModal(id){const s=SH.find(x=>x.id===id),left=Math.max(1,3-s.tries);l
 /* Create a ticket from the Tickets tab: find the shipment, pick what you need, then the same form as the Needs resolving actions (27 Oct) */
 function ticketModal(){const C={sid:null,type:'support',q:''},done=s=>['delivered','returned','lost'].includes(s.st);modal.classList.add('nw');
   const TYP=[['support','Ask FLIK support','Chase the courier, reschedule the pickup, change the address, or hold and return the parcel.'],['claim','File a claim','A parcel lost, damaged, returned without your confirmation, or delivered late.']];
-  const ex=()=>{const f=fn=>SH.find(fn);return[['Still on the way',f(s=>['transit','picked','ofd'].includes(s.st)&&!s.tk)],['Past SLA',f(s=>monOf(s)==='delayed'&&!s.tk)],['Failed delivery',f(s=>s.st==='failed'&&!s.tk)],['Just delivered',f(s=>s.st==='delivered'&&(NOW-s.upd)/DAY<=2)]].filter(x=>x[1])};
+  const ex=()=>{const f=fn=>SH.find(fn);return[['Still on the way',f(s=>['transit','picked','ofd'].includes(s.st)&&!s.tk)],['Delayed',f(s=>monOf(s)==='delayed'&&!s.tk)],['Failed delivery',f(s=>s.st==='failed'&&!s.tk)],['Just delivered',f(s=>s.st==='delivered'&&(NOW-s.upd)/DAY<=2)]].filter(x=>x[1])};
   const res=v=>{v=v.trim().toUpperCase();if(v.length<4)return'';const l=SH.filter(s=>s.awb&&s.awb.includes(v)).slice(0,5);
     return l.length?`<div class="cl-res">${l.map(s=>`<button class="opt" data-tkpick="${s.id}">${cLogo(s.k)}<span class="mono">${s.awb}</span><span class="src">${esc(s.area.city)}</span>${stPill3(s.st)}</button>`).join('')}</div>`:'<p class="sec-sub">No shipment with that AWB.</p>'};
   const draw=()=>{const s=C.sid&&SH.find(x=>x.id===C.sid);if(s&&C.type==='customer'&&done(s))C.type='support';
@@ -8816,9 +8853,20 @@ function docPreview(k){modal.classList.add('md');modal.innerHTML=`<div class="mh
   modal.querySelector('[data-vrep]').onclick=()=>{closeModal();toast('Opens the file picker')};mscrim.classList.add('open')}
 
 /* ----- step-up: a fresh 2FA code before sensitive actions (5 minutes) ----- */
-function stepUp(why,then){if(Date.now()-ONB.stepAt<3e5){then();return}
+/* where verification codes go: each person picks Email (the default) or WhatsApp in Settings › Profile and security (Raam, 1 Dec 2026) */
+function OTP_TO(){return ONB.otp==='wa'?{k:'wa',n:'WhatsApp',l:'your WhatsApp',to:'+62 812-•••-7890'}:{k:'email',n:'Email',l:'your email',to:'d•••@arunastudio.co.id'}}
+function otpModal(){const cur=OTP_TO().k;let v=cur;
+  const draw=()=>{modal.innerHTML=`<div class="mh"><h3>Where codes go</h3><button class="ib" data-mclose aria-label="Close">${ic('x',18)}</button></div>
+    <div class="mb"><p style="color:var(--muted);line-height:1.5;margin-bottom:6px">You'll get a 6-digit code here before withdrawals, refunds, payout and team changes.</p>
+    <div role="radiogroup" aria-label="Where codes go">${[['email','Email','d•••@arunastudio.co.id','Default'],['wa','WhatsApp','+62 812-•••-7890','']].map(o=>`<button class="set-row" role="radio" aria-checked="${v===o[0]}" data-otpv="${o[0]}" style="width:100%;text-align:left"><span class="rdo${v===o[0]?' on':''}"></span><span class="tx"><b>${o[1]}</b><small>${o[2]}</small></span>${o[3]?`<span class="st gr">${o[3]}</span>`:''}</button>`).join('')}</div></div>
+    <div class="mf"><button class="btn btn-o" data-mclose>Cancel</button><button class="btn btn-p" id="otp-go" ${v===cur?'disabled':''}>Save</button></div>`;
+    modal.querySelectorAll('[data-otpv]').forEach(b=>b.onclick=()=>{v=b.dataset.otpv;draw()});
+    document.getElementById('otp-go').onclick=()=>stepUp('change where codes go',()=>{ONB.otp=v;onbSave();if(typeof renderSet==='function')renderSet();toast(`Codes now go to your ${v==='wa'?'WhatsApp':'email'}`)},true)};
+  draw();mscrim.classList.add('open')}
+document.addEventListener('click',e=>{if(e.target.closest('[data-otpm]'))otpModal()});
+function stepUp(why,then,force){if(!force&&Date.now()-ONB.stepAt<3e5){then();return}const o=OTP_TO();
   modal.innerHTML=`<div class="mh"><h3>Confirm it's you</h3><button class="ib" data-mclose aria-label="Close">${ic('x',18)}</button></div>
-  <div class="mb"><p style="color:var(--muted);margin-bottom:14px">Enter the 6-digit code from your authenticator app to ${why}.</p><div class="otp6">${[1,2,3,4,5,6].map(i=>`<input inputmode="numeric" maxlength="1" aria-label="Digit ${i}">`).join('')}</div><p style="color:var(--faint);font-size:12.5px;margin-top:10px">Prototype: any 6 digits work.</p></div>
+  <div class="mb"><p style="color:var(--muted);margin-bottom:14px;line-height:1.5">We sent a 6-digit code to ${o.l}, ${o.to}. Enter it to ${why}.</p><div class="otp6">${[1,2,3,4,5,6].map(i=>`<input inputmode="numeric" maxlength="1" ${i===1?'autocomplete="one-time-code"':''} aria-label="Digit ${i}">`).join('')}</div><p style="color:var(--faint);font-size:12.5px;margin-top:10px">Prototype: any 6 digits work. <button class="lnk" data-toast="New code sent to ${o.l}">Send a new code</button></p></div>
   <div class="mf"><button class="btn btn-o" data-mclose>Cancel</button><button class="btn btn-p" id="su-go" disabled>Confirm</button></div>`;
   const ins=[...modal.querySelectorAll('.otp6 input')],go=document.getElementById('su-go');
   ins.forEach((x,i)=>{x.oninput=()=>{x.value=x.value.replace(/\D/g,'').slice(-1);if(x.value&&ins[i+1])ins[i+1].focus();go.disabled=!ins.every(y=>y.value)};x.onkeydown=e=>{if(e.key==='Backspace'&&!x.value&&ins[i-1])ins[i-1].focus()}});
@@ -8862,7 +8910,7 @@ const dvEnv=()=>ONB.sbx?'test':'live',dvRid=()=>Math.random().toString(36).slice
 /* the payout account in use: a requested one takes over once FLIK makes it active */
 const payAcct=()=>ONB.pay&&ONB.payst>=4?`${ONB.pay.bank} •••• ${ONB.pay.no.slice(-4)}`:'BCA •••• 4821';
 /* business contacts: up to 3 addresses per kind of email, each confirmed by a link */
-const CT_K=[['finance','Finance','Fee statements, withdrawals, charges due, Cash Advance returns, tax documents','the Owner'],['ops','Operations','Failed deliveries, returns, shipments needing action, pickup problems','the Owner'],['tech','Technical','API changes, webhook failures, credential notices, incidents','the Owner'],['comp','Compliance','Verification requests, agreement changes, document expiry','registered contacts']],
+const CT_K=[['finance','Finance','Fee statements, withdrawals, charges due, Cash Advance returns, tax documents','the Owner'],['ops','Operations','Orders to pack once a customer confirms, failed deliveries, returns, shipments needing action, pickup problems','the Owner'],['tech','Technical','API changes, webhook failures, credential notices, incidents','the Owner'],['comp','Compliance','Verification requests, agreement changes, document expiry','registered contacts']],
   ctList=()=>{if(!ONB.contacts||Array.isArray(ONB.contacts))ONB.contacts={finance:[{e:'finance@arunastudio.co.id',ok:true}],ops:[],tech:[{e:'dimas@digitalagency.co.id',ok:false}],comp:[]};return ONB.contacts};
 /* your alerts: email and in dashboard per alert, kept per person */
 const NTF=['Payments received','Failed deliveries','Withdrawals sent','Verification updates','Cash Advance updates'],ntfSaved=()=>{const v=ONB.ntf;return Array.isArray(v)&&v.length===NTF.length?v:NTF.map(()=>[true,true])};
@@ -8958,7 +9006,7 @@ function olInvite(codes){const C=codes.length?codes:['OUT-001','OUT-002','OUT-00
     <div class="sx-note">${ic('doc',16)}<span>store-managers.csv · ${R.length} rows ready</span></div>${tbl(['Outlet','Email','Role'],R.map(r=>`<tr><td>${olName(r[0])}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`),[])}`,
     ()=>{closeModal();stepUp('invite store managers',()=>{R.forEach(r=>teamList().push({n:r[1].split('@')[0],e:r[1],r:'operations',s:'Invited',sc:`Outlet ${r[0]}`}));onbSave();olSel.clear();renderSet();toast(`${R.length} invites sent, each limited to its outlet`)})},`Send ${R.length} invites`)}
 const SET_TABS={
-  'profile:security':()=>'<div class="set-pair">'+sec('Two-step login',`<div class="set-box"><div class="set-row"><span class="tx"><b>Authenticator app</b><small>Required for everyone. You'll enter a fresh code before withdrawals, payout, team and credential changes.</small></span><span class="st ok">On</span></div><div class="set-row"><span class="tx"><b>Automatic sign-out</b><small>After 30 minutes without activity</small></span>${ctl('flik')}</div></div>`)
+  'profile:security':()=>'<div class="set-pair">'+sec('Two-step login',`<div class="set-box"><div class="set-row"><span class="tx"><b>Verification codes</b><small>Sent to ${OTP_TO().l}, ${OTP_TO().to}. You'll enter one before withdrawals, refunds, payout, team and credential changes.</small></span><button class="btn btn-o" data-otpm>Change</button></div><div class="set-row"><span class="tx"><b>Automatic sign-out</b><small>After 30 minutes without activity</small></span>${ctl('flik')}</div></div>`)
     +sec('Active sessions',`<div class="set-box">${[['MacBook · Chrome','Jakarta · Active now','<span class="st ok">This device</span>'],['iPhone · Safari','Jakarta · Yesterday, 21:10','<button class="btn btn-o" data-toast="Signed out of iPhone · Safari">Sign out</button>']].map(r=>`<div class="set-row"><span class="tx"><b>${r[0]}</b><small>${r[1]}</small></span>${r[2]}</div>`).join('')}</div>`)
     +'</div>'+sec('Login history',tbl(['When','Device','Where','Result'],[['14 Oct 2026, 09:12','MacBook · Chrome','Jakarta','<span class="st ok">Signed in</span>'],['13 Oct 2026, 21:10','iPhone · Safari','Jakarta','<span class="st ok">Signed in</span>'],['12 Oct 2026, 02:41','Windows · Edge','Singapore','<span class="st bad">Wrong code</span>']].map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`),[])),
   'profile:notifications':()=>{const S=ntfSaved(),D=ntfD||(ntfD=S.map(r=>r.slice())),dirty=D.some((r,i)=>r[0]!==S[i][0]||r[1]!==S[i][1]),who='Who can change: Owner, Admin, Developer, Finance, Operations, Viewer';
