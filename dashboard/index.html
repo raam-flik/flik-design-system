@@ -1303,6 +1303,7 @@ nav.fl-lg :is(a,button).lnk{color:var(--muted);font:inherit;text-decoration:none
 @media (max-width:700px){.sx-top{padding:0 12px;gap:8px}.sx-top .sep,.sx-top>b{display:none}.stp-l{width:12px}.sx-in{padding:24px 16px 120px}.sx-opts,.sx-g2,.sx-pay,.sx-next{grid-template-columns:1fr}.sx-g4{grid-template-columns:1fr 1fr}.sx-cr{grid-template-columns:1fr}.sx-cr .nm{padding-top:0}.sx-dl{grid-template-columns:1fr 1fr}.sx-foot{padding:0 16px}}
 /* ===== Merchant Cash Advance (reuses EmptyState, FlowShell, Stepper, OptionCard, CollapsibleCard, ChoicePills, SummaryPanel) ===== */
 .es-cards.c3{grid-template-columns:repeat(3,1fr)}
+#view-soon .ph>.st{align-self:center;margin:6px 0 0 10px}#view-soon .ph{flex-wrap:wrap;row-gap:10px;justify-content:flex-start}
 .es-ctas{display:flex;gap:8px;flex-wrap:wrap;margin-top:28px}
 .es-ctas .es-cta{margin-top:0}
 .sx-h .ok{color:var(--ok-tx);display:flex;margin-left:auto}
@@ -2880,6 +2881,7 @@ body:has(#ckp:not([hidden])) #sg{display:none}
       <div class="home-g two"><div id="w-pay"></div><div id="w-ship"></div></div>
       <div id="home-brief"></div>
     </main>
+    <main class="content" id="view-soon" hidden></main>
     <main class="content" id="view-cus" hidden>
       <div class="ph"><h1>Customers</h1><div class="fright" style="margin-left:auto"><button class="chip set" id="cus-state" title="Prototype control: preview the states of Customers"></button><button class="btn btn-o" id="cus-imp"><span data-ic="upload"></span>Import</button><button class="btn btn-p" id="cus-new"><span data-ic="plus"></span>New customer</button></div></div>
       <div id="cus-main"></div>
@@ -3134,7 +3136,9 @@ const NAV=[
   {i:'truck',t:'Shipping',sub:[{t:'Shipment',v:'shp',h:'shipments/create'},{t:'Monitoring',v:'mon'},{t:'Check rate',v:'cr'},{t:'Analytics',v:'ana'}]},
   {i:'coins',t:'Cash Advance',v:'mca'},
   {i:'tag',t:'Marketing',sub:['Chat Commerce','Leads Management','Voucher','Post Purchase Offer','Cashback']},
-  {i:'gear',t:'Settings',v:'set',hash:'settings'}
+  {i:'gear',t:'Settings',v:'set',hash:'settings'},
+  /* example Coming soon page (Raam, 7 Dec 2026): the EmptyState without a button, for menus that aren't built yet */
+  {i:'clock',t:'Coming Soon',v:'soon'}
 ];
 const nav=document.getElementById('nav');
 /* Developers sits at the foot of the sidebar, under the menu */
@@ -7246,7 +7250,7 @@ document.getElementById('bl-monthly').onclick=()=>{drawer.innerHTML=`<div class=
   drawer.classList.add('open');dscrim.classList.add('open');drawer.querySelector('[data-dclose]').onclick=closeDetail};
 
 /* ===== Simple router: #home / #transactions ===== */
-const VIEWS={set:['settings','Settings'],home:['home','Home'],tx:['transactions','Transactions'],cus:['customers','Customers'],inv:['invoices','Invoices'],pl:['payment-links','Payment links'],shp:['shipments','Shipments'],mca:['merchant-cash-advance','Cash Advance'],bal:['balances','Balances'],trk:['tracking','Tracking'],wh:['warehouses','Warehouses'],prd:['products','Product catalog'],mon:['monitoring','Monitoring'],cr:['check-rate','Check rate'],ana:['shipping/analytics','Shipping analytics']};
+const VIEWS={set:['settings','Settings'],home:['home','Home'],tx:['transactions','Transactions'],cus:['customers','Customers'],inv:['invoices','Invoices'],pl:['payment-links','Payment links'],shp:['shipments','Shipments'],mca:['merchant-cash-advance','Cash Advance'],bal:['balances','Balances'],trk:['tracking','Tracking'],wh:['warehouses','Warehouses'],prd:['products','Product catalog'],mon:['monitoring','Monitoring'],cr:['check-rate','Check rate'],ana:['shipping/analytics','Shipping analytics'],soon:['coming-soon','Coming soon']};
 const hashView=()=>location.hash==='#checkout-personalization'||location.hash==='#checkout'?'set':location.hash==='#warehouses'?(history.replaceState(null,'','#settings/shipping'),'set'):/^#(settings|verify)/.test(location.hash)?'set':location.hash==='#invoices/create'||location.hash==='#invoices/pay'?'inv':location.hash==='#shipments/create'||/^#shipments\/[0-9A-F]{8}/.test(location.hash)?'shp':location.hash==='#warehouses/new'?'wh':location.hash==='#merchant-cash-advance/apply'?'mca':/^#transactions\//.test(location.hash)?'tx':/^#payment-links/.test(location.hash)?'pl':Object.keys(VIEWS).find(k=>'#'+VIEWS[k][0]===location.hash)||'home';
 /* which sidebar item is on: Developers and Settings both open the Settings view, so they go by the address. Checkout editing sits under Settings */
 function navOn(b,view){if(b.dataset.view!==view)return false;if(view!=='set')return true;const h=location.hash,d=b.dataset.hash,dev=/^#settings\/developers/.test(h);
@@ -7278,6 +7282,7 @@ function show(view){
   if(view==='wh'){renderWh();nav.querySelector('[data-view=\"wh\"]')?.closest('.grp')?.classList.add('open')}
   if(view==='trk'){nav.querySelector('[data-view=\"trk\"]')?.closest('.grp')?.classList.add('open');setTimeout(()=>document.getElementById('trk-q').focus(),0)}
   if(view==='mon'||view==='cr'||view==='ana'){({mon:monLoad,cr:renderCr,ana:anaLoad})[view]();nav.querySelector(`[data-view="${view}"]`)?.closest('.grp')?.classList.add('open')}
+  if(view==='soon')renderSoon();
   if(view==='pl'){renderPl();nav.querySelector('[data-view="pl"]')?.closest('.grp')?.classList.add('open')}
   if(view==='inv'){renderInv();nav.querySelector('[data-view=\"inv\"]')?.closest('.grp')?.classList.add('open')}
   closeDetail();setSide(false);scrollTo(0,0);
@@ -7288,6 +7293,26 @@ addEventListener('hashchange',()=>show(hashView()));
 
 /* Customers empty-state art: FLIK customers hub wired to the channels customers come from */
 /* drawn when an empty state renders: Customers (channels in) and Product catalog (where products are used) */
+/* Coming soon: what a menu shows before it's built. One EmptyState panel (headline and one sentence, no button), then what's on the way.
+   Preview state (prototype only) picks the menu: Payments, Cash Advance or Marketing (Raam, 7 Dec 2026) */
+const SOON={pay:{n:'Payments',h:'Get paid your way, from one place',p:'Payment links, invoices and your own checkout are on the way.',hub:'cart',
+    c:[['Payment Link','Send a link in any chat. Your customer pays by QRIS, virtual account, e-wallet or card.'],['Invoice','Send an invoice, and remind your customer by WhatsApp in one tap.'],['Checkout','Your own checkout page, with your logo and the payment methods you choose.']],
+    a:[['link',0],['invoice',1],['store',2],['wallet',3],['chat',4],['card',.5,1],['user',1.5,1],['tx',2.5,1],['check',3.5,1]]},
+  mca:{n:'Cash Advance',h:'Funds for your business, from your sales',p:'Get working capital based on what you sell with FLIK, and pay it back as you sell.',hub:'coins',
+    c:[['An offer from your sales','We look at your sales with FLIK and show you how much you can get.'],['Paid back as you sell','A share of each settlement goes back, so there\'s no big lump to pay.'],['Follow it in one place','See what you got, what\'s returned and what\'s left.']],
+    a:[['pkg',0],['store',1],['cart',2],['tx',3],['chart',4],['wallet',.5,1],['clock',1.5,1],['doc',2.5,1],['check',3.5,1]]},
+  mkt:{n:'Marketing',h:'Sell more to the customers you already have',p:'Chat commerce, vouchers and cashback are on the way.',hub:'tag',
+    c:[['Chat Commerce','Turn a chat into an order, and send the payment request in the same chat.'],['Voucher and Cashback','Give customers a reason to come back and buy again.'],['Leads','Keep everyone who asked about your products, and follow up when they\'re ready.']],
+    a:[['chat',0],['ig',1],['user',2],['cart',3],['link',4],['wallet',.5,1],['bell',1.5,1],['chart',2.5,1],['check',3.5,1]]}};
+let soonK='pay';
+function renderSoon(){const el=document.getElementById('view-soon'),S=SOON[soonK];
+  el.innerHTML=`<div class="ph"><h1>${S.n}</h1><span class="st pu">Coming soon</span><div class="fright" style="margin-left:auto"><button class="chip set" id="soon-state" title="Prototype control: preview the Coming soon page for each menu">${ic('sel',14)}Preview state: <span class="val">${S.n}</span></button></div></div>
+  <section class="es-hero"><div class="es-copy"><h2>${S.h}</h2><p>${S.p} ${S.n} opens here the day it's ready.</p></div><div class="es-art" aria-hidden="true" id="es-art-soon"></div></section>
+  <div class="es-cards c3">${S.c.map(c=>`<section class="es-card"><h3>${c[0]}</h3><p>${c[1]}</p></section>`).join('')}</div>`;
+  esArt('es-art-soon',S.hub,S.a);
+  el.onclick=e=>{const b=e.target.closest('#soon-state');if(!b)return;e.stopPropagation();if(popFor===b){closePop();return}popFor=b;
+    pop.innerHTML=`<h6>Preview a state (prototype only)</h6>${Object.entries(SOON).map(([k,v])=>`<button class="opt" data-v="${k}"><span class="rdo${soonK===k?' on':''}"></span>${v.n}</button>`).join('')}`;
+    pop.querySelectorAll('[data-v]').forEach(o=>o.onclick=()=>{closePop();soonK=o.dataset.v;renderSoon()});placePop(b,true)}}
 function esArt(id,hub,A){const el=document.getElementById(id);if(!el)return;const x=(c)=>16+c*54,y=r=>r?150:94;
   const wire=`<svg class="wire" width="360" height="210"><path d="M62 43H84M104 43H137Q145 43 145 51V94"/></svg>`;
   el.innerHTML=wire+`<div class="es-t hub">${ic(hub,22,1.8)}</div><div class="es-node">${ic('bolt',11,2)}</div>`+A.map(([n,c,r])=>`<div class="es-t" style="left:${x(c)}px;top:${y(r)}px">${ic(n,19,1.7)}</div>`).join('')}
