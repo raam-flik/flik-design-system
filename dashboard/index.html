@@ -3141,8 +3141,9 @@ const NAV=[
   {i:'clock',t:'Coming Soon',v:'soon'}
 ];
 const nav=document.getElementById('nav');
-/* Developers sits at the foot of the sidebar, under the menu */
-document.getElementById('side-foot').hidden=true;
+/* the new dashboard goes out in parts, so the foot of the sidebar switches to the old dashboard and back (Raam, 17 Dec 2026). BI: "Pindah ke dashboard lama" */
+{const sf=document.getElementById('side-foot');sf.hidden=false;sf.innerHTML=`<button class="ni" id="old-dash">${ic('refresh')}Switch to old dashboard</button>`;
+  document.getElementById('old-dash').onclick=()=>toast('Opening the old dashboard. Switch back any time from its menu')}
 nav.innerHTML=NAV.map(n=>n.h?`<div class="navh">${n.h}</div>`:n.sub?`<div class="grp"><button class="ni">${ic(n.i)}${n.t}<span class="chev">${ic('chev',14)}</span></button><div class="sub">${n.sub.map(s=>s.v?`<button class="ni" data-view="${s.v}"${s.h?` data-hash="${s.h}"`:''}>${s.t}</button>`:`<button class="ni" data-toast="Opens ${s}">${s}</button>`).join('')}</div></div>`:n.v?`<button class="ni" data-view="${n.v}"${n.hash?` data-hash="${n.hash}"`:''}>${ic(n.i)}${n.t}</button>`:`<button class="ni" data-toast="Opens ${n.t}">${ic(n.i)}${n.t}</button>`).join('');
 nav.querySelectorAll('.grp>.ni').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('open'));
 const side=document.getElementById('side'),sscrim=document.getElementById('sidescrim');
@@ -3865,8 +3866,9 @@ const dayAt=o=>{const d=new Date(NOW);d.setHours(0,0,0,0);return new Date(d-o*DA
 function todoList(){const T=[],n=x=>x.toLocaleString('id-ID');
   if(hasH('ship')&&SH.length){
     const later=PEND.filter(p=>p.st==='later').length,quiet=PEND.filter(p=>p.st==='sent'&&NOW-p.sent>=WA_HOURS*HOUR).length,need=SH.filter(needsAct),by=m=>need.filter(s=>monOf(s)===m);
-    const fail=need.filter(s=>s.st==='failed'),prob=by('problem'),late=by('delayed'),pick=SH.filter(s=>s.st==='pickup'&&s.awb),pb=new Set(pick.map(s=>s.batch)).size;
+    const fail=need.filter(s=>s.st==='failed'),back=need.filter(s=>s.st==='returning'),prob=by('problem'),late=by('delayed'),pick=SH.filter(s=>s.st==='pickup'&&s.awb),pb=new Set(pick.map(s=>s.batch)).size;
     if(fail.length)T.push(['bad','truck',`Answer ${n(fail.length)} failed ${fail.length===1?'delivery':'deliveries'}`,'Tell the courier how to try again before the next attempt.','monitoring','resolve:risk']);
+    if(back.length)T.push(['bad','truck',`Save ${n(back.length)} returning ${back.length===1?'parcel':'parcels'}`,`On ${back.length===1?'its':'their'} way back to the warehouse. Contact the customer to save the order.`,'monitoring','resolve:risk']);
     if(later)T.push(['warn','clock',`Decide on ${n(later)} risky ${later===1?'order':'orders'}`,'Ship anyway or cancel. They are not in any batch yet.','monitoring','risky']);
     if(quiet)T.push(['warn','chat2',`${n(quiet)} ${quiet===1?'customer hasn\'t':'customers haven\'t'} answered for ${WA_HOURS} hours`,'Ship without waiting, or cancel the order.','monitoring','risky']);
     if(prob.length)T.push(['bad','shield',`Sort out ${n(prob.length)} lost, damaged or returned ${prob.length===1?'parcel':'parcels'}`,'File a claim with the courier.','monitoring','resolve:problem']);
