@@ -1218,6 +1218,20 @@ nav.fl-lg :is(a,button).lnk{color:var(--muted);font:inherit;text-decoration:none
 .bk tbody tr:hover td{background:none}
 .bk tbody tr td.iss,.bk tbody tr:hover td.iss{background:#fff}
 .bk .rn{color:var(--faint);font-size:12.5px;padding-top:12px;text-align:center;width:36px}
+/* the check table scrolls inside itself, so the column names stay on top and the row numbers stay on the left, like Check on the right (Raam, 17 Dec 2026) */
+.tbl-wrap.bk{max-height:calc(100vh - 240px);overflow:auto}
+.bk thead th{position:sticky;top:0;z-index:2;background:#fff;box-shadow:inset 0 -1px 0 var(--line)}
+.bk .rn{position:sticky;left:0;z-index:1;background:#fff;box-shadow:inset -1px 0 0 var(--line)}
+.bk tbody tr td.rn,.bk tbody tr:hover td.rn{background:#fff}
+.bk thead th:first-child,.bk thead th.iss{z-index:3}
+.bk thead th:first-child{left:0;box-shadow:inset -1px 0 0 var(--line),inset 0 -1px 0 var(--line)}
+/* scroll bars always shown, not only while scrolling, for people with a mouse instead of a trackpad (Raam, 17 Dec 2026) */
+.tbl-wrap.bk::-webkit-scrollbar{width:10px;height:10px}
+.tbl-wrap.bk::-webkit-scrollbar-track{background:var(--hover)}
+.tbl-wrap.bk::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:999px;border:2px solid var(--hover)}
+.tbl-wrap.bk::-webkit-scrollbar-thumb:hover{background:var(--faint)}
+.tbl-wrap.bk::-webkit-scrollbar-corner{background:var(--hover)}
+.bk thead th.iss{box-shadow:inset 1px 0 0 var(--line),inset 0 -1px 0 var(--line),-8px 0 12px -10px rgba(50,50,93,.25)}
 .bk input,.bk select{width:100%;height:32px;border:0;border-radius:6px;box-shadow:var(--sh);padding:0 8px;font:inherit;font-size:13px;background:#fff;color:var(--ink);outline:none;min-width:0}
 .bk input:focus,.bk select:focus{box-shadow:0 0 0 2px rgba(106,75,255,.4)}
 .bk td.err input,.bk td.err select{box-shadow:0 0 0 1.5px var(--bad-tx);background:var(--bad-bg)}
