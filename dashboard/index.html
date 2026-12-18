@@ -65,6 +65,11 @@ svg{display:block;flex:none}
 .bl-new span>span{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:1px}
 .bl-new .bl-ic{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--ok-bg);color:var(--ok-tx)}
 .bl-new .btn{flex:none}
+.bl-new span>span+span{margin-top:4px}
+.bl-new.prep .bl-ic{background:none;border:2px solid var(--line-2);border-top-color:var(--primary);animation:spn .9s linear infinite}
+.lbl-spn{width:14px;height:14px;flex:none;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--primary);animation:spn .9s linear infinite}
+.dn-lw{margin-top:12px}.dn-lw b{display:block;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.bl-new.prep .bl-ic,.lbl-spn{animation:none;border-color:var(--primary)}}
 #bell.prep{color:var(--primary)}
 #bell.prep::after{content:"";position:absolute;inset:2px;border-radius:50%;border:2px solid var(--primary-soft);border-top-color:var(--primary);animation:spn .9s linear infinite;pointer-events:none}
 @media (prefers-reduced-motion:reduce){#bell.prep::after{animation:none;border-color:var(--primary)}}
@@ -3760,40 +3765,51 @@ const dlWhen=t=>fdate(new Date(t));
 /* while an export is being prepared the bell shows a spinning ring, so the merchant knows where the file will show up (Raam, 18 Dec 2026) */
 let dlBusy=0;
 function bellPrep(){const b=document.getElementById('bell');b.classList.toggle('prep',dlBusy>0);b.setAttribute('aria-label',dlBusy?`Notifications, preparing ${dlBusy>1?dlBusy+' files':'your file'}`:'Notifications')}
-function requestExport(name,from,kind,make){dlBusy++;bellPrep();
+function requestExport(name,from,kind,make,o={}){
   const id='DL-2610-'+String(32+DLS.filter(d=>d.mine).length).padStart(4,'0');
-  DLS.unshift({id,name,from,kind,at:Date.now(),st:'preparing',mine:1});if(make)DL_MAKE[id]=make;dlSave();
-  toast(`Preparing ${name}. We'll let you know when it's ready`);
-  setTimeout(()=>{dlBusy=Math.max(0,dlBusy-1);bellPrep();const d=DLS.find(x=>x.id===id);if(!d)return;d.st='ready';d.size=kind==='PDF'?'120 KB':'24 KB';dlSave();
-    const bell=document.getElementById('bell');if(!bell.querySelector('.dot'))bell.insertAdjacentHTML('beforeend','<span class="dot"></span>');
-    /* a big export can take a while, so when it's ready the notifications open on their own with a Download button (Raam, 18 Dec 2026). If the merchant is busy in a dialog, drawer or menu, only the bell dot and a toast tell them */
-    if(drawer.dataset.dl){openDownloads();return}
-    if(popFor||mscrim.classList.contains('open')||dscrim.classList.contains('open')){toast(`${name} is ready. Open the bell to download it`,'ok');return}
-    openBell(id)},5000);
-}
-function dlFile(d){if(DL_MAKE[d.id]){DL_MAKE[d.id]();return}toast(`Downloading ${d.id.toLowerCase()}.${d.kind.toLowerCase()}`)}
+  DLS.unshift({id,name,from,kind,at:Date.now(),st:'preparing',mine:1,lbl:o.lbl||0,readyAt:Date.now()+(o.ms||5000)});if(make)DL_MAKE[id]=make;dlSave();
+  toast(o.msg||`Preparing ${name}. We'll let you know when it's ready`);
+  dlWait(id);return id}
+/* a file being prepared finishes on its own, also after a reload (labels for a big batch, exports) */
+function dlWait(id){const d=DLS.find(x=>x.id===id);if(!d)return;dlBusy++;bellPrep();setTimeout(()=>dlReady(id),Math.max(300,(d.readyAt||0)-Date.now()))}
+function dlReady(id){dlBusy=Math.max(0,dlBusy-1);bellPrep();const d=DLS.find(x=>x.id===id);if(!d||d.st!=='preparing')return;
+  d.st='ready';d.size=d.lbl?(d.lbl*5>=1024?(d.lbl*5/1024).toFixed(1)+' MB':d.lbl*5+' KB'):d.kind==='PDF'?'120 KB':'24 KB';dlSave();
+  const bell=document.getElementById('bell');if(!bell.querySelector('.dot'))bell.insertAdjacentHTML('beforeend','<span class="dot"></span>');
+  document.dispatchEvent(new CustomEvent('dl-ready',{detail:id}));
+  /* a big export can take a while, so when it's ready the notifications open on their own with a Download (or Print) button (Raam, 18 Dec 2026). If the merchant is busy in a dialog, drawer or menu, only the bell dot and a toast tell them; on the Create shipment done screen the Print button itself turns ready */
+  if(drawer.dataset.dl){openDownloads();return}
+  const sxo=document.getElementById('sx');if(sxo&&!sxo.hidden)return;
+  if((popFor&&popFor!==bell)||mscrim.classList.contains('open')||dscrim.classList.contains('open')){toast(d.lbl?`${d.name} are ready. Open the bell to print them`:`${d.name} is ready. Open the bell to download it`,'ok');return}
+  openBell(id)}
+/* the newest file the merchant is waiting for, or got ready in the last hour and not taken yet: shown on top of the bell and the Download Centre */
+const dlFresh=()=>DLS.find(d=>d.mine&&d.readyAt&&(d.st==='preparing'||(d.st==='ready'&&!d.got&&Date.now()-d.readyAt<36e5)));
+const blNew=d=>d.st==='preparing'?`<div class="bl-new prep" role="status"><span class="bl-ic" aria-hidden="true"></span><span style="flex:1;min-width:0"><b>Preparing your ${d.lbl?'labels':'file'}</b><span>${d.name} · ${d.from}</span><span>It shows up here when it's ready. You can keep working.</span></span></div>`
+  :`<div class="bl-new" role="status"><span class="bl-ic">${ic('check',16,2.4)}</span><span style="flex:1;min-width:0"><b>Your ${d.lbl?'labels are':'file is'} ready</b><span>${d.name} · ${d.kind}${d.size?' · '+d.size:''}</span></span><button class="btn btn-p" data-dlnow="${d.id}">${ic(d.lbl?'print':'export',15)}${d.lbl?'Print':'Download'}</button></div>`;
+function dlFile(d){d.got=1;dlSave();if(DL_MAKE[d.id]){DL_MAKE[d.id]();return}if(d.lbl){toast(`Printing ${d.lbl.toLocaleString('id-ID')} labels (PDF, 10×10 cm, one per parcel)`);return}toast(`Downloading ${d.id.toLowerCase()}.${d.kind.toLowerCase()}`)}
 function openDownloads(){closePop();
   drawer.dataset.dl='1';
-  drawer.innerHTML=`<div class="dh"><span class="kind">${ic('export',15)}Download Centre</span><button class="ib" data-dclose aria-label="Close">${ic('x',18)}</button></div><div class="db"><p class="d-sub">Reports you export are prepared here. Files are kept for 7 days.</p>${DLS.length?DLS.map(d=>`<div class="dsec dl-item"><div class="dl-row"><div class="dl-main"><b>${d.name}</b><span class="src">${d.from} · ${d.kind}${d.size?' · '+d.size:''}</span><span class="src">Requested ${dlWhen(d.at)}</span></div><span class="st ${DLST[d.st][1]}">${DLST[d.st][0]}</span></div>${d.st==='ready'?`<div class="d-acts"><button class="btn btn-o" data-dl="${d.id}">${ic('export',15)}Download</button></div>`:''}</div>`).join(''):'<div class="dsec"><p class="d-sub">No reports yet. Use Export on any list to prepare one.</p></div>'}</div>`;
+  drawer.innerHTML=`<div class="dh"><span class="kind">${ic('export',15)}Download Centre</span><button class="ib" data-dclose aria-label="Close">${ic('x',18)}</button></div><div class="db"><p class="d-sub">Reports you export are prepared here. Files are kept for 7 days.</p>${(f=>f?`<div class="dsec">${blNew(f)}</div>`:'')(dlFresh())}${DLS.length?DLS.filter(d=>d!==dlFresh()).map(d=>`<div class="dsec dl-item"><div class="dl-row"><div class="dl-main"><b>${d.name}</b><span class="src">${d.from} · ${d.kind}${d.size?' · '+d.size:''}</span><span class="src">Requested ${dlWhen(d.at)}</span></div><span class="st ${DLST[d.st][1]}">${DLST[d.st][0]}</span></div>${d.st==='ready'?`<div class="d-acts"><button class="btn btn-o" data-dl="${d.id}">${ic(d.lbl?'print':'export',15)}${d.lbl?'Print':'Download'}</button></div>`:''}</div>`).join(''):'<div class="dsec"><p class="d-sub">No reports yet. Use Export on any list to prepare one.</p></div>'}</div>`;
   drawer.classList.add('open');dscrim.classList.add('open');drawer.setAttribute('aria-hidden','false');
   drawer.querySelector('[data-dclose]').onclick=()=>{delete drawer.dataset.dl;closeDetail()};
   drawer.querySelectorAll('[data-dl]').forEach(b=>b.onclick=()=>dlFile(DLS.find(x=>x.id===b.dataset.dl)));
+  drawer.querySelectorAll('[data-dlnow]').forEach(b=>b.onclick=()=>{dlFile(DLS.find(x=>x.id===b.dataset.dlnow));openDownloads()});
 }
 dscrim.addEventListener('click',()=>{delete drawer.dataset.dl});
 /* exports declared in markup: data-export="Name|Where it came from|CSV" */
 document.addEventListener('click',e=>{const x=e.target.closest('[data-export]');if(!x)return;const [n,f,k]=x.dataset.export.split('|');requestExport(n,f,k||'CSV')});
 
-function openBell(fresh){const b=document.getElementById('bell');popFor=b;b.querySelector('.dot')?.remove();const fr=fresh&&DLS.find(x=>x.id===fresh&&x.st==='ready');
+function openBell(fresh){const b=document.getElementById('bell');popFor=b;b.querySelector('.dot')?.remove();const fr=fresh&&DLS.find(x=>x.id===fresh&&(x.st==='ready'||x.st==='preparing'));
   /* only significant events (monitoring alerts) and reports ready to download; no per-transaction pushes */
   const ALERTS=[['Withdrawal slightly delayed','WD-2610-0012 · Rp500.000, still being processed','1h','bal'],['Withdrawal returned','WD-2610-0009 · Rp1.500.000, the bank rejected it. Update your bank details','5d','bal']];
   const ready=DLS.filter(d=>d.st!=='expired'&&d!==fr).slice(0,fr?2:3);
   const row=(t,d,w,attr)=>`<button class="opt" style="align-items:flex-start" ${attr}><span style="flex:1"><b style="font-weight:500;display:block;color:var(--ink)">${t}</b><span style="color:var(--muted);font-size:12.5px">${d}</span></span><span style="color:var(--faint);font-size:12px">${w}</span></button>`;
-  pop.innerHTML=`<div class="menu" style="width:320px">${fr?`<div class="bl-new" role="status"><span class="bl-ic">${ic('check',16,2.4)}</span><span style="flex:1;min-width:0"><b>Your file is ready</b><span>${fr.name} · ${fr.kind}${fr.size?' · '+fr.size:''}</span></span><button class="btn btn-p" data-dlnow="${fr.id}">${ic('export',15)}Download</button></div>`:''}<h6>Alerts</h6>${ALERTS.map(n=>row(n[0],n[1],n[2],`data-goto="${n[3]}"`)).join('')}<hr><h6>Downloads</h6>${ready.length?ready.map(d=>row(d.st==='ready'?'Ready to download':'Preparing',d.name,d.st==='ready'?dlWhen(d.at).split(',')[0]:'now','data-dlc')).join(''):'<p class="src" style="padding:4px 10px 8px">No reports yet</p>'}<div class="pop-f"><button class="btn btn-o" data-dlc>Open Download Centre</button></div></div>`;
+  pop.innerHTML=`<div class="menu" style="width:320px">${fr?blNew(fr):''}<h6>Alerts</h6>${ALERTS.map(n=>row(n[0],n[1],n[2],`data-goto="${n[3]}"`)).join('')}<hr><h6>Downloads</h6>${ready.length?ready.map(d=>row(d.st==='ready'?(d.lbl?'Ready to print':'Ready to download'):'Preparing',d.name,d.st==='ready'?dlWhen(d.at).split(',')[0]:'now','data-dlc')).join(''):'<p class="src" style="padding:4px 10px 8px">No reports yet</p>'}<div class="pop-f"><button class="btn btn-o" data-dlc>Open Download Centre</button></div></div>`;
   pop.querySelectorAll('[data-goto]').forEach(o=>o.onclick=()=>{closePop();location.hash=VIEWS[o.dataset.goto][0]});
   pop.querySelectorAll('[data-dlc]').forEach(o=>o.onclick=()=>openDownloads());
   pop.querySelectorAll('[data-dlnow]').forEach(o=>o.onclick=()=>{const d=DLS.find(x=>x.id===o.dataset.dlnow);closePop();dlFile(d);if(!DL_MAKE[d.id])return;toast(`${d.name} downloaded`,'ok')});
   placePop(b,true)}
 document.getElementById('bell').onclick=e=>{e.stopPropagation();if(popFor===e.currentTarget){closePop();return}openBell()};
+DLS.filter(d=>d.mine&&d.st==='preparing'&&d.readyAt).forEach(d=>dlWait(d.id));
 
 /* ===== Toast + generic actions ===== */
 const toastEl=document.getElementById('toast');let tt;
@@ -5712,6 +5728,17 @@ function drawSx(){
 /* top up from the payment step: suggest the shortfall rounded up to Rp10.000 */
 const topupAmt=()=>Math.max(10000,Math.ceil((costs().now-BAL)/10000)*10000);
 function shipTopup(){const short=costs().now-BAL;topupModal('Top up balance',{amt:topupAmt(),min:short,onPaid:a=>{BAL+=a;const bv=document.getElementById('balv');if(bv)bv.textContent=rp(BAL);drawSx();toast(`${rp(a)} added to your balance. You can pay now.`)}})}
+/* labels for a big batch take a while: up to 50 print straight away; more are prepared like an export, in the bell and the Download Centre, so the merchant can leave the page (Raam, 18 Dec 2026) */
+const LBL_NOW=50,lblJob=k=>{const i=X.done&&X.done.lj&&X.done.lj[k];return i&&DLS.find(x=>x.id===i)},lblWait=()=>X.done&&X.done.lj&&Object.keys(X.done.lj).some(k=>(lblJob(k)||{}).st==='preparing');
+function lblBtn(k,n,lab){if(X.done.nb===1)k='all';const j=lblJob(k),f=n.toLocaleString('id-ID');
+  if(j&&j.st==='preparing')return`<button class="btn btn-o" disabled aria-busy="true"><span class="lbl-spn" aria-hidden="true"></span>Preparing labels</button>`;
+  if(j&&j.st==='ready')return`<button class="btn btn-p" data-dnlbl="${k}">${ic('print',15)}Print ${f} ${n===1?'label':'labels'}</button>`;
+  return`<button class="btn btn-o" data-dnlbl="${k}">${ic('print',15)}${lab}</button>`}
+function doneLabels(k){if(X.done.nb===1)k='all';const D=X.done,b=k==='all'?null:D.batches.find(x=>x.id===k),n=b?b.n:D.n,f=n.toLocaleString('id-ID');
+  if(n<=LBL_NOW){toast(`Printing ${f} ${n===1?'label':'labels'}${b?` for batch ${b.id}`:''} (PDF, 10×10 cm, one per parcel)`);return}
+  const j=lblJob(k);if(j){if(j.st==='ready')dlFile(j);return}
+  D.lj=D.lj||{};D.lj[k]=requestExport(`${f} shipping labels`,b?`Batch ${b.id}`:D.nb===1?`Batch ${D.id}`:`${D.nb} batches`,'PDF',null,{lbl:n,ms:Math.min(12000,3000+n*15),msg:`Preparing ${f} labels. You can leave this page; we'll tell you at the bell`});drawSx()}
+document.addEventListener('dl-ready',e=>{const sxo=document.getElementById('sx');if(!sxo||sxo.hidden||!X.done||!X.done.lj||!Object.values(X.done.lj).includes(e.detail))return;drawSx();toast('Your labels are ready to print','ok')});
 function doneHtml(){if(X.done.heldOnly){const h=X.done.held,f=x=>x.toLocaleString('id-ID');return`<div class="sx-done dn">
   <div class="sx-ok"><i>${ic('chat',18,2.2)}</i><b>${f(h.n)} ${h.n===1?'order is':'orders are'} on hold<span>${h.nb===1?`Batch ${h.id}`:`${f(h.nb)} batches, one per order`} · ${[h.wa?`${h.wa} asked to confirm on WhatsApp`:'',h.later?`${h.later} for you to decide`:''].filter(Boolean).join(', ')} · no shipping paid yet</span></b></div>
   <section><div class="sx-h">What happens next</div><ol class="dn-steps">
@@ -5721,7 +5748,8 @@ function doneHtml(){if(X.done.heldOnly){const h=X.done.held,f=x=>x.toLocaleStrin
   const d=X.done,fmt=x=>x.toLocaleString('id-ID'),one=d.n===1,many=d.rows.length>1;
   const kpi=(l,v)=>`<div class="dn-k"><span class="kpi-l">${l}</span><b class="num">${v}</b></div>`;
   return`<div class="sx-done dn">
-  <div class="sx-ok"><i>${ic('check',18,2.6)}</i><b>${fmt(d.n)} ${one?'shipment':'shipments'} created<span>${d.nb===1?`Batch ${d.id}`:`${d.nb} batches`} · Paid ${rp(d.paid)} from your FLIK balance${d.later?` · ${rp(d.later)} when delivered`:''}</span></b><button class="btn btn-o" data-toast="Printing ${fmt(d.n)} shipping ${one?'label':'labels'}">${ic('print',15)}Print ${one?'label':'all labels'}</button></div>
+  <div class="sx-ok"><i>${ic('check',18,2.6)}</i><b>${fmt(d.n)} ${one?'shipment':'shipments'} created<span>${d.nb===1?`Batch ${d.id}`:`${d.nb} batches`} · Paid ${rp(d.paid)} from your FLIK balance${d.later?` · ${rp(d.later)} when delivered`:''}</span></b>${lblBtn('all',d.n,`Print ${one?'label':'all labels'}`)}</div>
+  ${lblWait()?`<div class="sx-note info dn-lw">${ic('bell',16)}<span><b>Preparing your labels</b>You can leave this page. We'll tell you at the bell when they're ready to print.</span></div>`:''}
   ${d.held?(h=>`<div class="sx-note info dn-wait">${ic('chat',16)}<span><b>${fmt(h.n)} ${h.n===1?'order is':'orders are'} on hold</b>${[h.wa?`${fmt(h.wa)} waiting for the shopper to confirm on WhatsApp`:'',h.later?`${fmt(h.later)} for you to decide`:''].filter(Boolean).join(', ')}. ${h.n===1?'It ships':'Each ships as its own batch'} once the shopper taps YA. With no answer after 24 hours, you choose: ship anyway or cancel.</span><button class="btn btn-o" data-view-hold>View on hold</button></div>`)(d.held):''}
   <div class="sx-card dn-kpis">${kpi('Shipments',fmt(d.n))}${kpi('Batches',d.nb+(d.held?d.held.nb:0))}${kpi('Shipping',rp(d.ship))}${d.cod?kpi('COD to collect',rp(d.cod)):kpi('Balance left',rp(BAL))}</div>
   <section><div class="sx-h">What happens next</div><ol class="dn-steps">
@@ -5729,7 +5757,7 @@ function doneHtml(){if(X.done.heldOnly){const h=X.done.held,f=x=>x.toLocaleStrin
     <li><span class="ic">${ic('pkg',18)}</span><div><b>Pack and label each parcel</b><span>Stick the label on the outside where the courier can scan it.</span></div></li>
     <li><span class="ic">${ic('truck',18)}</span><div><b>Hand over at pickup</b><span>${d.courier} ${many?'arrive':'arrives'} on ${d.when}. You'll get a WhatsApp message when ${many?'each courier is':'the courier is'} on the way.</span></div></li></ol></section>
   <section><div class="sx-h">Batches · ${fmt(d.nb+(d.held?d.held.nb:0))}</div><div class="tbl-wrap dn-tbl dn-bt"><table><thead><tr><th>Batch</th><th>Courier</th><th>Orders</th><th>Pickup from</th><th>Status</th><th></th></tr></thead><tbody>
-    ${d.batches.map(b=>`<tr><td class="dn-id">${b.id}</td><td><div class="dn-c">${cLogo(SERVICES[b.v][0])}${svName(b.v)}</div></td><td class="num">${fmt(b.n)}</td><td>${b.wh.length<3?b.wh.join(', '):`<span class="tt" data-tip="${b.wh.join(', ')}" tabindex="0">${b.wh.length} warehouses</span>`}</td><td><span class="st warn">Waiting for pickup</span></td><td><button class="btn btn-o" data-toast="Printing ${fmt(b.n)} ${b.n===1?'label':'labels'} for batch ${b.id}">${ic('print',14)}Labels</button></td></tr>`).join('')}
+    ${d.batches.map(b=>`<tr><td class="dn-id">${b.id}</td><td><div class="dn-c">${cLogo(SERVICES[b.v][0])}${svName(b.v)}</div></td><td class="num">${fmt(b.n)}</td><td>${b.wh.length<3?b.wh.join(', '):`<span class="tt" data-tip="${b.wh.join(', ')}" tabindex="0">${b.wh.length} warehouses</span>`}</td><td><span class="st warn">Waiting for pickup</span></td><td>${lblBtn(b.id,b.n,'Labels')}</td></tr>`).join('')}
     ${d.held?d.held.list.map(b=>`<tr><td class="dn-id">${b.id}</td><td><div class="dn-c">${cLogo(SERVICES[b.v][0])}${svName(b.v)}</div></td><td class="num">1</td><td><span class="src">${b.name} · ${b.kind==='later'?'when you decide':'after they reply'}</span></td><td><span class="st ${b.kind==='later'?'gr':'pu'}">${b.kind==='later'?'Needs decision':'Waiting for confirmation'}</span></td><td></td></tr>`).join(''):''}</tbody></table></div></section></div>`}
 // edits
 sxBody.addEventListener('input',e=>{const t=e.target;if(t.dataset.br!=null){if(t.tagName==='SELECT')return;const bk=t.dataset.bk;X.bulk[t.dataset.br][bk]=bk==='val'?t.value.replace(/\D/g,''):['kg','l','w','h'].includes(bk)?t.value.trim().replace(',','.'):t.value.trim();bRefresh(+t.dataset.br);return}if(t.dataset.si!=null){if(t.dataset.k==='cod'){const n=+t.value.replace(/\D/g,'');t.value=n?n.toLocaleString('id-ID'):''}X.ships[t.dataset.si][t.dataset.k]=t.value;
@@ -5770,6 +5798,7 @@ sxBody.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)ret
   else if(d.go!=null)X.step=+d.go;
   else if(d.addr!=null){addrModal(+d.addr);return}
   else if('wh' in d){whModal();return}
+  else if(d.dnlbl){doneLabels(d.dnlbl);return}
   else if('again' in d){X=blankX()}
   else if('viewShp' in d){toMon('list');return}
   else if('viewHold' in d){toMon('risky');return}
@@ -5793,7 +5822,9 @@ sxFoot.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)ret
     const held=makeHeld(SERVICES[X.svc]);
     X.done={held,id:ids[0],ids,n:X.ships.length,courier:cs.length===1?COURIERS.find(x=>x.k===cs[0]).n:'The couriers',when:pickupTx().replace(' · ',', '),paid:c.now,later:c.later,c,ship:c.ship,cod:c.codTot,nb:ids.length,rows:G.map(g=>({id:bOf.get(g.v),v:g.v,w:g.w,n:g.ships.length})),batches:[...byV].map(([v,gs])=>({id:bOf.get(v),v,n:gs.reduce((a,g)=>a+g.ships.length,0),wh:gs.map(g=>g.w.n)}))};stab='all';if(window.SBX_ON){const nb=SHP.find(x=>x.id===ids[0]);sbxShipBook(nb,nb.orders[0]);return}drawSx();sxBody.scrollTop=0}});
 /* leaving Create shipment lands on Monitoring (the old Shipments list is no longer in the menu) */
-const toMon=t=>{try{sessionStorage.setItem('flik-mon-open',t+'|'+Date.now())}catch(e){}location.hash='monitoring'};
+const toMon=t=>{try{sessionStorage.setItem('flik-mon-open',t+'|'+Date.now())}catch(e){}location.hash='monitoring';
+  /* labels still being prepared: Monitoring opens with the bell showing them, so the merchant knows where they'll be */
+  const j=X&&X.done&&X.done.lj&&Object.keys(X.done.lj).map(lblJob).find(x=>x&&x.st==='preparing');if(j)setTimeout(()=>openBell(j.id),450)};
 document.getElementById('sx-close').onclick=()=>toMon('list');
 /* ===== Bulk upload: check the spreadsheet rows, AI fixes typos, the merchant fills what's missing ===== */
 const AREAS=[['Dago','Coblong','Kota Bandung','Jawa Barat','40135'],['Lebak Siliwangi','Coblong','Kota Bandung','Jawa Barat','40132'],['Sukapada','Cibeunying Kidul','Kota Bandung','Jawa Barat','40125'],['Sekayu','Semarang Tengah','Kota Semarang','Jawa Tengah','50132'],['Sosromenduran','Gedongtengen','Kota Yogyakarta','DI Yogyakarta','55271'],['Bangka','Mampang Prapatan','Jakarta Selatan','DKI Jakarta','12730'],['Cilandak Barat','Cilandak','Jakarta Selatan','DKI Jakarta','12430'],['Senayan','Kebayoran Baru','Jakarta Selatan','DKI Jakarta','12190'],['Tebet Timur','Tebet','Jakarta Selatan','DKI Jakarta','12820'],['Darmo','Wonokromo','Kota Surabaya','Jawa Timur','60241'],['Oro-oro Dowo','Klojen','Kota Malang','Jawa Timur','65119'],['Dauh Puri','Denpasar Barat','Kota Denpasar','Bali','80113'],['Petisah Tengah','Medan Petisah','Kota Medan','Sumatera Utara','20112'],['Cipondoh','Cipondoh','Kota Tangerang','Banten','15148']];
