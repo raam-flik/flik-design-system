@@ -59,6 +59,15 @@ svg{display:block;flex:none}
 .wy-a .lnk{display:inline-flex;align-items:center;gap:6px}.wy-a .btn{min-width:200px;justify-content:center}
 @media (max-width:760px){.wy-g{grid-template-columns:minmax(0,1fr)}}
 .side-foot{margin-top:auto;padding:8px 10px;border-top:1px solid var(--line)}
+/* bell: the export that just finished, on top of the notifications */
+.bl-new{display:flex;align-items:center;gap:10px;margin:2px 0 8px;padding:10px;border-radius:8px;background:var(--primary-soft)}
+.bl-new b{display:block;font-weight:600;color:var(--ink)}
+.bl-new span>span{display:block;color:var(--muted);font-size:12.5px;line-height:1.4;margin-top:1px}
+.bl-new .bl-ic{width:28px;height:28px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--ok-bg);color:var(--ok-tx)}
+.bl-new .btn{flex:none}
+#bell.prep{color:var(--primary)}
+#bell.prep::after{content:"";position:absolute;inset:2px;border-radius:50%;border:2px solid var(--primary-soft);border-top-color:var(--primary);animation:spn .9s linear infinite;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#bell.prep::after{animation:none;border-color:var(--primary)}}
 
 .main{min-width:0;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;gap:14px;padding:14px 28px;position:sticky;top:0;background:#fff;z-index:20}
@@ -3748,13 +3757,19 @@ const DL_MAKE={};
 const dlSave=()=>{try{localStorage.setItem('flik-downloads',JSON.stringify(DLS))}catch(e){}};
 const DLST={ready:['Ready','ok'],preparing:['Preparing','gr'],expired:['Expired','gr']};
 const dlWhen=t=>fdate(new Date(t));
-function requestExport(name,from,kind,make){
+/* while an export is being prepared the bell shows a spinning ring, so the merchant knows where the file will show up (Raam, 18 Dec 2026) */
+let dlBusy=0;
+function bellPrep(){const b=document.getElementById('bell');b.classList.toggle('prep',dlBusy>0);b.setAttribute('aria-label',dlBusy?`Notifications, preparing ${dlBusy>1?dlBusy+' files':'your file'}`:'Notifications')}
+function requestExport(name,from,kind,make){dlBusy++;bellPrep();
   const id='DL-2610-'+String(32+DLS.filter(d=>d.mine).length).padStart(4,'0');
   DLS.unshift({id,name,from,kind,at:Date.now(),st:'preparing',mine:1});if(make)DL_MAKE[id]=make;dlSave();
-  toast(`Preparing ${name}. It'll be in the Download Centre`);
-  setTimeout(()=>{const d=DLS.find(x=>x.id===id);if(!d)return;d.st='ready';d.size=kind==='PDF'?'120 KB':'24 KB';dlSave();
+  toast(`Preparing ${name}. We'll let you know when it's ready`);
+  setTimeout(()=>{dlBusy=Math.max(0,dlBusy-1);bellPrep();const d=DLS.find(x=>x.id===id);if(!d)return;d.st='ready';d.size=kind==='PDF'?'120 KB':'24 KB';dlSave();
     const bell=document.getElementById('bell');if(!bell.querySelector('.dot'))bell.insertAdjacentHTML('beforeend','<span class="dot"></span>');
-    if(drawer.dataset.dl)openDownloads()},2500);
+    /* a big export can take a while, so when it's ready the notifications open on their own with a Download button (Raam, 18 Dec 2026). If the merchant is busy in a dialog, drawer or menu, only the bell dot and a toast tell them */
+    if(drawer.dataset.dl){openDownloads();return}
+    if(popFor||mscrim.classList.contains('open')||dscrim.classList.contains('open')){toast(`${name} is ready. Open the bell to download it`,'ok');return}
+    openBell(id)},5000);
 }
 function dlFile(d){if(DL_MAKE[d.id]){DL_MAKE[d.id]();return}toast(`Downloading ${d.id.toLowerCase()}.${d.kind.toLowerCase()}`)}
 function openDownloads(){closePop();
@@ -3768,14 +3783,17 @@ dscrim.addEventListener('click',()=>{delete drawer.dataset.dl});
 /* exports declared in markup: data-export="Name|Where it came from|CSV" */
 document.addEventListener('click',e=>{const x=e.target.closest('[data-export]');if(!x)return;const [n,f,k]=x.dataset.export.split('|');requestExport(n,f,k||'CSV')});
 
-document.getElementById('bell').onclick=e=>{e.stopPropagation();const b=e.currentTarget;if(popFor===b){closePop();return}popFor=b;b.querySelector('.dot')?.remove();
+function openBell(fresh){const b=document.getElementById('bell');popFor=b;b.querySelector('.dot')?.remove();const fr=fresh&&DLS.find(x=>x.id===fresh&&x.st==='ready');
   /* only significant events (monitoring alerts) and reports ready to download; no per-transaction pushes */
   const ALERTS=[['Withdrawal slightly delayed','WD-2610-0012 · Rp500.000, still being processed','1h','bal'],['Withdrawal returned','WD-2610-0009 · Rp1.500.000, the bank rejected it. Update your bank details','5d','bal']];
-  const ready=DLS.filter(d=>d.st!=='expired').slice(0,3);
+  const ready=DLS.filter(d=>d.st!=='expired'&&d!==fr).slice(0,fr?2:3);
   const row=(t,d,w,attr)=>`<button class="opt" style="align-items:flex-start" ${attr}><span style="flex:1"><b style="font-weight:500;display:block;color:var(--ink)">${t}</b><span style="color:var(--muted);font-size:12.5px">${d}</span></span><span style="color:var(--faint);font-size:12px">${w}</span></button>`;
-  pop.innerHTML=`<div class="menu" style="width:320px"><h6>Alerts</h6>${ALERTS.map(n=>row(n[0],n[1],n[2],`data-goto="${n[3]}"`)).join('')}<hr><h6>Downloads</h6>${ready.length?ready.map(d=>row(d.st==='ready'?'Ready to download':'Preparing',d.name,d.st==='ready'?dlWhen(d.at).split(',')[0]:'now','data-dlc')).join(''):'<p class="src" style="padding:4px 10px 8px">No reports yet</p>'}<div class="pop-f"><button class="btn btn-o" data-dlc>Open Download Centre</button></div></div>`;
+  pop.innerHTML=`<div class="menu" style="width:320px">${fr?`<div class="bl-new" role="status"><span class="bl-ic">${ic('check',16,2.4)}</span><span style="flex:1;min-width:0"><b>Your file is ready</b><span>${fr.name} · ${fr.kind}${fr.size?' · '+fr.size:''}</span></span><button class="btn btn-p" data-dlnow="${fr.id}">${ic('export',15)}Download</button></div>`:''}<h6>Alerts</h6>${ALERTS.map(n=>row(n[0],n[1],n[2],`data-goto="${n[3]}"`)).join('')}<hr><h6>Downloads</h6>${ready.length?ready.map(d=>row(d.st==='ready'?'Ready to download':'Preparing',d.name,d.st==='ready'?dlWhen(d.at).split(',')[0]:'now','data-dlc')).join(''):'<p class="src" style="padding:4px 10px 8px">No reports yet</p>'}<div class="pop-f"><button class="btn btn-o" data-dlc>Open Download Centre</button></div></div>`;
   pop.querySelectorAll('[data-goto]').forEach(o=>o.onclick=()=>{closePop();location.hash=VIEWS[o.dataset.goto][0]});
-  pop.querySelectorAll('[data-dlc]').forEach(o=>o.onclick=()=>openDownloads());placePop(b,true)};
+  pop.querySelectorAll('[data-dlc]').forEach(o=>o.onclick=()=>openDownloads());
+  pop.querySelectorAll('[data-dlnow]').forEach(o=>o.onclick=()=>{const d=DLS.find(x=>x.id===o.dataset.dlnow);closePop();dlFile(d);if(!DL_MAKE[d.id])return;toast(`${d.name} downloaded`,'ok')});
+  placePop(b,true)}
+document.getElementById('bell').onclick=e=>{e.stopPropagation();if(popFor===e.currentTarget){closePop();return}openBell()};
 
 /* ===== Toast + generic actions ===== */
 const toastEl=document.getElementById('toast');let tt;
